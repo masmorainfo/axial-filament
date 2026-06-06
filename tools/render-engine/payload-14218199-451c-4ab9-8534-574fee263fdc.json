@@ -1,0 +1,25 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 6,
+      "text_snippet": "Vou repetir porque é contraintuitivo. A invisibilidade não é o problema que você acha que é.",
+      "emotion_tag": "Ênfase, reforço de contraintuição",
+      "retention_score": 80,
+      "dopamine_trigger": 65,
+      "drop_risk": 15,
+      "overlay_priority": "none",
+      "suggested_overlay_type": "particle",
+      "density_weight": 1,
+      "imagePrompt": "Vou repetir porque é contraintuitivo. A invisibilidade não é o problema que você acha que é.",
+      "selected": true,
+      "renderStatus": "success",
+      "imageSourceMode": "ai",
+      "customImageUrl": "",
+      "isGeneratingImage": false,
+      "videoUrl": "/exports/1780553067874_01__nfase__refor_o_de_contraintui__o_particle.webm",
+      "isDownloading": false,
+      "downloadProgress": 100,
+      "savedLocally": true
+    }
+  ]
+}

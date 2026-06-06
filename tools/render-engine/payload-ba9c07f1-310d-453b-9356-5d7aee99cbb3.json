@@ -1,0 +1,22 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 46,
+      "text_snippet": "Isso vai tomar algumas horas. Algumas histórias. Alguns dados que vão incomodar. E algumas perguntas que vou fazer a vocês que não têm resposta certa.",
+      "emotion_tag": "alerta de profundidade, promessa de impacto emocional, engajamento intelectual",
+      "retention_score": 85,
+      "dopamine_trigger": 65,
+      "drop_risk": 15,
+      "overlay_priority": "high",
+      "suggested_overlay_type": "fx",
+      "density_weight": 80,
+      "imagePrompt": "Isso vai tomar algumas horas. Algumas histórias. Alguns dados que vão incomodar. E algumas perguntas que vou fazer a vocês que não têm resposta certa.",
+      "selected": true,
+      "renderStatus": "idle",
+      "imageSourceMode": "ai",
+      "customImageUrl": "",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}

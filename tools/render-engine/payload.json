@@ -1,0 +1,28 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 0,
+      "text_snippet": "Você está aqui.",
+      "emotion_tag": "curiosidade",
+      "suggested_overlay_type": "cinematic_text",
+      "density_weight": 5,
+      "selected": true
+    },
+    {
+      "start_time_estimate": 5,
+      "text_snippet": "Um lugar que os algoritmos não sabem que existe.",
+      "emotion_tag": "curiosidade",
+      "suggested_overlay_type": "particle",
+      "density_weight": 7,
+      "selected": true
+    },
+    {
+      "start_time_estimate": 19,
+      "text_snippet": "Você está num observatório.",
+      "emotion_tag": "revelacao",
+      "suggested_overlay_type": "image_pop",
+      "density_weight": 6,
+      "selected": true
+    }
+  ]
+}

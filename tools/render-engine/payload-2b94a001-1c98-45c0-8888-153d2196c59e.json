@@ -1,0 +1,22 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 3,
+      "text_snippet": "Boom! Tudo o que te ensinaram na escola estava errado!",
+      "emotion_tag": "quebra de expectativa, choque",
+      "retention_score": 95,
+      "dopamine_trigger": 90,
+      "drop_risk": 5,
+      "overlay_priority": "critical",
+      "suggested_overlay_type": "image_pop",
+      "density_weight": 100,
+      "imagePrompt": "Boom! Tudo o que te ensinaram na escola estava errado!",
+      "selected": true,
+      "renderStatus": "idle",
+      "imageSourceMode": "ai",
+      "customImageUrl": "https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=1024&auto=format&fit=crop",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}

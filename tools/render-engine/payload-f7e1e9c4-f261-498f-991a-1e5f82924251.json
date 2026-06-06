@@ -1,0 +1,22 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 13,
+      "text_snippet": "Ela é o sintoma de um problema mais profundo, e é também — paradoxalmente — parte da solução que você está procurando.",
+      "emotion_tag": "paradoxo, aprofundamento do mistério, promessa de solução",
+      "retention_score": 98,
+      "dopamine_trigger": 90,
+      "drop_risk": 2,
+      "overlay_priority": "high",
+      "suggested_overlay_type": "particle",
+      "density_weight": 95,
+      "imagePrompt": "Ela é o sintoma de um problema mais profundo, e é também — paradoxalmente — parte da solução que você está procurando.",
+      "selected": true,
+      "renderStatus": "idle",
+      "imageSourceMode": "ai",
+      "customImageUrl": "",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}

@@ -1,0 +1,707 @@
+'use client';
+import { useState, useEffect, useRef } from 'react';
+
+export default function Studio() {
+  const [scriptText, setScriptText] = useState('');
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [timeline, setTimeline] = useState<any[]>([]);
+  const [presets, setPresets] = useState<Record<string, string>>({});
+  const [isSaving, setIsSaving] = useState(false);
+  const [playingVideo, setPlayingVideo] = useState<string | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
+  const [apiKeys, setApiKeys] = useState({ unsplash: '', huggingface: '' });
+
+  // Load presets on mount
+  useEffect(() => {
+    fetch('/api/presets')
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data)) {
+          const loadedPresets: Record<string, string> = {};
+          data.forEach(p => {
+            loadedPresets[p.emotionTag] = p.overlayType;
+          });
+          setPresets(loadedPresets);
+        }
+      })
+      .catch(console.error);
+
+    // Load keys from localStorage
+    const savedKeys = localStorage.getItem('vlaeg_keys');
+    if (savedKeys) {
+      setApiKeys(JSON.parse(savedKeys));
+    }
+  }, []);
+
+  const saveKeys = () => {
+    localStorage.setItem('vlaeg_keys', JSON.stringify(apiKeys));
+    setShowSettings(false);
+  };
+
+  const handleAnalyze = async () => {
+    setIsAnalyzing(true);
+    try {
+      const res = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ script_text: scriptText })
+      });
+      const data = await res.json();
+      
+      if (data.error) {
+        alert(`Erro na IA: ${data.error}\nDetalhes: ${data.details || 'Verifique o limite de uso (429)'}`);
+        return;
+      }
+      
+      if (data.timeline) {
+        const timelineWithPresets = data.timeline.map((item: any) => ({
+          ...item,
+          suggested_overlay_type: presets[item.emotion_tag] || item.suggested_overlay_type,
+          selected: true,
+          renderStatus: 'idle',
+          imageSourceMode: 'ai',
+          customImageUrl: '',
+          imagePrompt: item.text_snippet,
+          isGeneratingImage: false,
+          videoUrl: null
+        }));
+        setTimeline(timelineWithPresets);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleSavePreset = async (emotionTag: string, overlayType: string) => {
+    setIsSaving(true);
+    try {
+      await fetch('/api/presets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ emotionTag, overlayType, intensity: 5 })
+      });
+      setPresets(prev => ({ ...prev, [emotionTag]: overlayType }));
+      alert(`Preset salvo! "${emotionTag}" agora usará "${overlayType}".`);
+    } catch (e) {
+      console.error(e);
+      alert('Erro ao salvar preset.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const updateItem = (index: number, key: string, value: any) => {
+    setTimeline(prev => {
+      const next = [...prev];
+      next[index][key] = value;
+      return next;
+    });
+  };
+
+  const handleGenerateImage = async (index: number) => {
+    updateItem(index, 'isGeneratingImage', true);
+    try {
+      const res = await fetch('/api/image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          prompt: timeline[index].imagePrompt,
+          hfToken: apiKeys.huggingface,
+          unsplashKey: apiKeys.unsplash,
+          mode: timeline[index].imageSourceMode
+        })
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+        updateItem(index, 'customImageUrl', data.imageUrl);
+      } else {
+        alert('Erro ao buscar/gerar imagem: ' + data.error);
+      }
+    } catch (e) {
+      console.error(e);
+      alert('Erro catastrófico ao buscar imagem.');
+    } finally {
+      updateItem(index, 'isGeneratingImage', false);
+    }
+  };
+
+  const handleRender = async () => {
+    const itemsToRender = timeline
+      .map((t, index) => ({ t, index }))
+      .filter(({ t }) => t.selected && t.renderStatus !== 'rendering');
+      
+    if (itemsToRender.length === 0) {
+      alert("Selecione um item (checkbox) que ainda não esteja renderizando!");
+      return;
+    }
+
+    setTimeline(prev => {
+      const next = [...prev];
+      itemsToRender.forEach(({ index }) => { next[index].renderStatus = 'rendering'; });
+      return next;
+    });
+
+    // Usar um for...of garante que as renderizações ocorram em fila (uma após a outra)
+    // Isso evita travar o computador abrindo vários Chromium e Webpacks ao mesmo tempo
+    for (const { t, index } of itemsToRender) {
+      try {
+        const res = await fetch('/api/render', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ timeline: [t] })
+        });
+        const data = await res.json();
+        
+        setTimeline(prev => {
+          const next = [...prev];
+          next[index].renderStatus = data.success ? 'success' : 'error';
+          if (data.videoUrl) next[index].videoUrl = data.videoUrl;
+          return next;
+        });
+
+        if (data.success && data.videoUrl) {
+          handleAutoDownload(data.videoUrl, `vlaeg_overlay_${index + 1}.webm`, index);
+        }
+      } catch (e) {
+        console.error(e);
+        updateItem(index, 'renderStatus', 'error');
+      }
+    }
+  };
+
+  const handleSyncTeleprompter = async () => {
+    try {
+      const res = await fetch('/api/teleprompter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ timeline })
+      });
+      const data = await res.json();
+      if (data.success) {
+        // Redireciona silenciosamente e elegantemente para o orquestrador
+        window.location.href = '/orquestrador';
+      } else {
+        alert("❌ Erro ao sincronizar: " + data.error);
+      }
+    } catch (e) {
+      console.error(e);
+      alert("Erro ao tentar sincronizar o teleprompter.");
+    }
+  };
+
+  const handleAutoDownload = async (url: string, filename: string, index: number) => {
+    updateItem(index, 'isDownloading', true);
+    updateItem(index, 'downloadProgress', 0);
+    
+    // Simula a barra de progresso salvando na pasta local (já está em public/exports)
+    try {
+      for (let i = 0; i <= 100; i += 10) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+        updateItem(index, 'downloadProgress', i);
+      }
+      
+      setTimeout(() => {
+        updateItem(index, 'isDownloading', false);
+        updateItem(index, 'savedLocally', true);
+      }, 500);
+    } catch (e) {
+      updateItem(index, 'isDownloading', false);
+      updateItem(index, 'saveError', true);
+    }
+  };
+
+  const handleOpenFolder = async () => {
+    try {
+      await fetch('/api/open-folder', { method: 'POST' });
+    } catch (e) {
+      console.error("Falha ao abrir pasta", e);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#050505] text-white p-4 lg:p-8 font-sans selection:bg-pink-500/30 overflow-x-hidden">
+      
+      {/* Background Ambient Glow */}
+      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden flex justify-center items-center opacity-30">
+        <div className="absolute w-[800px] h-[800px] bg-purple-900/20 rounded-full blur-[120px] -top-64 -left-64 mix-blend-screen"></div>
+        <div className="absolute w-[600px] h-[600px] bg-pink-900/20 rounded-full blur-[100px] bottom-0 right-0 mix-blend-screen"></div>
+      </div>
+
+      <header className="relative z-10 mb-8 flex justify-between items-end border-b border-white/10 pb-6">
+        <div>
+          <h1 className="text-4xl font-extrabold tracking-tight bg-gradient-to-r from-purple-400 via-pink-500 to-orange-400 bg-clip-text text-transparent drop-shadow-sm">
+            Diretor Visual VLAEG
+          </h1>
+          <p className="text-neutral-400 mt-2 text-sm max-w-xl">
+            Cockpit de Orquestração. Cole seu roteiro e a IA criará uma partitura visual com gatilhos de sobreposição otimizados para retenção no TikTok.
+          </p>
+        </div>
+        <button 
+          onClick={() => setShowSettings(true)}
+          className="bg-white/5 hover:bg-white/10 border border-white/10 px-4 py-2 rounded-xl text-sm transition-all flex items-center gap-2 text-neutral-300 hover:text-white"
+        >
+          <span>⚙️ Configurações</span>
+        </button>
+      </header>
+
+      {/* Settings Modal */}
+      {showSettings && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="bg-[#111] border border-white/10 rounded-2xl p-6 w-full max-w-md shadow-2xl relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-500 to-pink-500"></div>
+            <h2 className="text-2xl font-bold mb-4">Chaves de API</h2>
+            <p className="text-neutral-400 text-sm mb-6">Para máxima excelência, insira suas chaves gratuitas para acesso a bancos de imagem de alta qualidade.</p>
+            
+            <div className="space-y-4 mb-8">
+              <div>
+                <label className="block text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">Unsplash Access Key</label>
+                <input 
+                  type="password" 
+                  value={apiKeys.unsplash}
+                  onChange={e => setApiKeys(prev => ({...prev, unsplash: e.target.value}))}
+                  className="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-pink-500 focus:ring-1 focus:ring-pink-500 transition-all"
+                  placeholder="ex: xyz123..."
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">HuggingFace Token (Para IA)</label>
+                <input 
+                  type="password" 
+                  value={apiKeys.huggingface}
+                  onChange={e => setApiKeys(prev => ({...prev, huggingface: e.target.value}))}
+                  className="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-pink-500 focus:ring-1 focus:ring-pink-500 transition-all"
+                  placeholder="ex: hf_..."
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3">
+              <button onClick={() => setShowSettings(false)} className="px-5 py-2 rounded-lg text-neutral-400 hover:text-white hover:bg-white/5 transition-colors">Cancelar</button>
+              <button onClick={saveKeys} className="px-5 py-2 rounded-lg bg-pink-600 hover:bg-pink-500 text-white font-semibold transition-colors shadow-[0_0_15px_rgba(219,39,119,0.5)]">Salvar Chaves</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <main className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 h-[calc(100vh-160px)] min-h-0">
+        
+        {/* COLUNA 1: ROTEIRO */}
+        <section className="lg:col-span-3 flex flex-col gap-4 h-full min-h-0">
+          <div className="bg-white/[0.02] backdrop-blur-xl border border-white/10 rounded-2xl p-5 shadow-xl flex flex-col h-full relative group min-h-0">
+            <div className="absolute inset-0 bg-gradient-to-b from-white/[0.02] to-transparent rounded-2xl pointer-events-none"></div>
+            <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-purple-500"></span>
+              Roteiro Original
+            </h2>
+            <textarea 
+              className="w-full flex-1 bg-black/40 border border-white/5 rounded-xl p-4 text-neutral-300 focus:outline-none focus:border-purple-500/50 focus:ring-1 focus:ring-purple-500/50 transition-all resize-none text-sm leading-relaxed custom-scrollbar"
+              placeholder="Cole seu texto aqui para iniciar a magia..."
+              value={scriptText}
+              onChange={(e) => setScriptText(e.target.value)}
+            />
+            <div className="flex gap-2 mt-4">
+              <button 
+                onClick={handleAnalyze}
+                disabled={isAnalyzing || !scriptText}
+                className="flex-1 bg-white text-black hover:bg-neutral-200 disabled:opacity-50 font-bold py-3 px-4 rounded-xl transition-all flex justify-center items-center gap-2 shadow-[0_0_20px_rgba(255,255,255,0.1)] hover:shadow-[0_0_30px_rgba(255,255,255,0.2)]"
+              >
+                {isAnalyzing ? (
+                  <span className="animate-pulse flex items-center gap-2">
+                    <div className="w-4 h-4 rounded-full border-2 border-black border-t-transparent animate-spin"></div>
+                    Extraindo Gatilhos...
+                  </span>
+                ) : '🪄 Analisar Roteiro'}
+              </button>
+              
+              <button
+                onClick={() => setScriptText("Você acha que sabe como o universo funciona?\n\nBoom! Tudo o que te ensinaram na escola estava errado!\n\nPense na imensidão do espaço sideral, com buracos negros massivos engolindo galáxias inteiras.\n\nMas de repente, uma falha na matriz muda tudo.\n\nE foi nesse exato milissegundo de silêncio absoluto...\n\nQue percebemos: nós nunca estivemos sozinhos.\n\nEntão, preste muita atenção e guarde essa mensagem para sempre.")}
+                className="bg-purple-500/20 hover:bg-purple-500/40 text-purple-300 border border-purple-500/30 px-4 py-3 rounded-xl transition-all font-bold text-sm flex items-center justify-center whitespace-nowrap"
+                title="Carregar Roteiro de Teste (Cobre todos os Efeitos)"
+              >
+                🧪 Carregar Teste
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* COLUNA 2: TIMELINE */}
+        <section className="lg:col-span-6 flex flex-col gap-4 h-full min-h-0">
+          <div className="bg-white/[0.02] backdrop-blur-xl border border-white/10 rounded-2xl p-5 shadow-xl flex flex-col h-full relative min-h-0">
+            <div className="absolute inset-0 bg-gradient-to-b from-white/[0.02] to-transparent rounded-2xl pointer-events-none"></div>
+            
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg font-bold flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-pink-500 shadow-[0_0_10px_rgba(236,72,153,0.8)]"></span>
+                Partitura Visual (Overlays)
+              </h2>
+              {timeline.length > 0 && (
+                <div className="flex gap-2">
+                  <button onClick={() => setTimeline(timeline.map(t => ({...t, selected: true})))} className="text-[10px] uppercase tracking-wider font-bold bg-white/5 hover:bg-white/10 text-neutral-300 px-3 py-1.5 rounded-lg border border-white/5 transition-colors">Todos</button>
+                  <button onClick={() => setTimeline(timeline.map(t => ({...t, selected: false})))} className="text-[10px] uppercase tracking-wider font-bold bg-white/5 hover:bg-white/10 text-neutral-300 px-3 py-1.5 rounded-lg border border-white/5 transition-colors">Nenhum</button>
+                </div>
+              )}
+            </div>
+
+            {/* NEW HEATMAP COMPONENT */}
+            {timeline.length > 0 && (
+              <div className="mb-4 bg-black/40 border border-white/10 rounded-xl p-4 flex flex-col gap-3">
+                <div className="flex justify-between items-center text-xs text-neutral-400 font-bold uppercase tracking-widest">
+                  <span className="flex items-center gap-2">
+                    <svg className="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path></svg>
+                    Onda de Retenção
+                  </span>
+                  <span className="bg-purple-500/20 text-purple-300 px-2 py-1 rounded">
+                    Média: {Math.round(timeline.reduce((acc, t) => acc + (t.retention_score || 0), 0) / timeline.length)}%
+                  </span>
+                </div>
+                
+                {/* Gráfico Híbrido (Barras + Gradient) */}
+                <div className="h-16 flex items-end gap-[2px] w-full relative group/chart">
+                  {timeline.map((item, i) => {
+                     const height = item.retention_score ? `${item.retention_score}%` : '10%';
+                     
+                     // Cor baseada em retenção/tensão (Quente = Alta, Frio = Baixa)
+                     let color = 'bg-neutral-600';
+                     if (item.retention_score >= 80) color = 'bg-gradient-to-t from-orange-500 to-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]';
+                     else if (item.retention_score >= 60) color = 'bg-gradient-to-t from-pink-500 to-rose-500';
+                     else if (item.retention_score >= 40) color = 'bg-gradient-to-t from-purple-500 to-indigo-500';
+                     else color = 'bg-gradient-to-t from-blue-500 to-cyan-500 opacity-60';
+
+                     return (
+                       <div 
+                         key={i} 
+                         className={`flex-1 rounded-t-sm transition-all hover:brightness-150 group/bar relative ${color}`}
+                         style={{ height }}
+                       >
+                         {/* Tooltip */}
+                         <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 opacity-0 group-hover/bar:opacity-100 bg-black/90 border border-white/20 text-white text-[10px] py-1 px-2 rounded pointer-events-none whitespace-nowrap z-50">
+                           {item.emotion_tag} | Ret: {item.retention_score}%
+                         </div>
+                       </div>
+                     )
+                  })}
+                </div>
+
+                {/* Density Warning */}
+                {(() => {
+                  const highDensityBlocks = timeline.filter(t => t.density_weight >= 7).length;
+                  if (highDensityBlocks > timeline.length * 0.4 && timeline.length > 3) {
+                    return (
+                      <div className="text-[10px] text-orange-400 flex items-center gap-1.5 bg-orange-500/10 p-2 rounded-lg border border-orange-500/20 mt-1">
+                        <span className="animate-pulse text-sm">⚠️</span> 
+                        <span><strong className="font-bold">Alerta de Poluição Visual:</strong> {highDensityBlocks} blocos seguidos de alta densidade. Considere usar "Silêncio Visual" (none) em algumas áreas para dar respiro.</span>
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
+              </div>
+            )}
+            
+            <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar space-y-4 min-h-0">
+              {timeline.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center text-neutral-500 italic text-sm">
+                  <div className="w-12 h-12 mb-4 opacity-20">
+                    <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-9l6 4.5-6 4.5z"/></svg>
+                  </div>
+                  Os recortes emocionais aparecerão aqui.
+                </div>
+              ) : (
+                timeline.map((item, i) => (
+                  <div key={i} className={`flex gap-4 p-4 border rounded-xl transition-all bg-black/20 backdrop-blur-sm ${item.selected ? 'border-pink-500/40 shadow-[0_0_15px_rgba(236,72,153,0.1)]' : 'border-white/5 hover:border-white/10'}`}>
+                    
+                    {/* Checkbox */}
+                    <div className="flex pt-3">
+                      <div 
+                        onClick={() => updateItem(i, 'selected', !item.selected)}
+                        className={`w-6 h-6 rounded flex items-center justify-center cursor-pointer transition-all border ${item.selected ? 'bg-pink-500 border-pink-500 text-white' : 'bg-black/50 border-white/20'}`}
+                      >
+                        {item.selected && <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>}
+                      </div>
+                    </div>
+
+                    {/* Timer Tag */}
+                    <div className="flex flex-col items-center pt-2">
+                      <div className="bg-gradient-to-br from-neutral-800 to-neutral-900 border border-white/10 rounded-lg p-2 min-w-[64px] text-center shadow-inner">
+                        <span className="block text-[10px] text-neutral-500 uppercase tracking-widest mb-1">Time</span>
+                        <span className="block text-lg font-mono font-bold text-transparent bg-clip-text bg-gradient-to-b from-white to-neutral-400">{item.start_time_estimate}s</span>
+                      </div>
+                    </div>
+                    
+                    {/* Content */}
+                    <div className="flex-1 pt-1">
+                      <div className="flex flex-wrap items-center gap-3 mb-2">
+                        <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest rounded-md border ${item.overlay_priority === 'critical' ? 'bg-red-500/20 text-red-300 border-red-500/40 animate-pulse' : 'bg-purple-500/10 text-purple-300 border-purple-500/20'}`}>
+                          {item.emotion_tag}
+                        </span>
+                        
+                        {item.retention_score && (
+                          <span className="text-[10px] font-mono text-emerald-400">RET: {item.retention_score}%</span>
+                        )}
+                        {item.drop_risk && (
+                          <span className="text-[10px] font-mono text-red-400">DROP RISK: {item.drop_risk}%</span>
+                        )}
+
+                        <div className="h-1 flex-1 bg-black/50 rounded-full overflow-hidden flex min-w-[50px]">
+                          <div className="h-full bg-gradient-to-r from-purple-500 to-pink-500" style={{ width: `${item.density_weight * 10}%` }}></div>
+                        </div>
+                        <span className="text-[10px] text-neutral-500 font-mono">D:{item.density_weight}/10</span>
+                      </div>
+                      
+                      <p className="text-neutral-200 text-sm italic mb-4 border-l-2 border-white/10 pl-3">"{item.text_snippet}"</p>
+                      
+                      {/* Configuration Controls */}
+                      <div className="bg-white/[0.02] border border-white/5 rounded-lg p-3 space-y-3">
+                        <div className="flex gap-2 items-center">
+                          <select 
+                            className="flex-1 bg-black/40 text-xs text-neutral-200 rounded-md p-2.5 border border-white/10 outline-none focus:border-pink-500/50 transition-colors cursor-pointer appearance-none"
+                            value={item.suggested_overlay_type || 'none'}
+                            onChange={(e) => updateItem(i, 'suggested_overlay_type', e.target.value === 'none' ? null : e.target.value)}
+                          >
+                            <option value="none">Silêncio Visual (Nenhum)</option>
+                            <option value="cinematic_text">Texto Cinematográfico</option>
+                            <option value="particle">Partículas Mágicas</option>
+                            <option value="fx">Efeito Visual de Impacto</option>
+                            <option value="glitch">Glitch / Tensão Extrema</option>
+                            <option value="heartbeat">Tensão / Micro Cliffhanger</option>
+                            <option value="image_pop">Imagem B-Roll (Pop)</option>
+                          </select>
+                          <button 
+                            onClick={() => handleSavePreset(item.emotion_tag, item.suggested_overlay_type)}
+                            disabled={isSaving}
+                            className="text-xs bg-white/5 hover:bg-white/10 text-neutral-300 border border-white/10 px-3 py-2.5 rounded-md transition-all whitespace-nowrap"
+                            title="Salvar como padrão para esta emoção"
+                          >
+                            💾 Pre-set
+                          </button>
+                        </div>
+
+                        {/* Image Sub-panel */}
+                        {item.suggested_overlay_type === 'image_pop' && (
+                          <div className="pt-2 border-t border-white/5">
+                            <div className="flex gap-1 bg-black/40 p-1 rounded-md border border-white/5 w-fit mb-3">
+                              {['ai', 'unsplash', 'manual'].map(mode => (
+                                <button 
+                                  key={mode}
+                                  onClick={() => updateItem(i, 'imageSourceMode', mode)} 
+                                  className={`px-3 py-1 text-[10px] uppercase font-bold rounded transition-all ${item.imageSourceMode === mode ? 'bg-white/10 text-white shadow-sm' : 'text-neutral-500 hover:text-neutral-300'}`}
+                                >
+                                  {mode}
+                                </button>
+                              ))}
+                            </div>
+                            
+                            {(item.imageSourceMode === 'ai' || item.imageSourceMode === 'unsplash') && (
+                              <div className="flex gap-2">
+                                <input 
+                                  type="text" 
+                                  value={item.imagePrompt || ''} 
+                                  onChange={(e) => updateItem(i, 'imagePrompt', e.target.value)}
+                                  className="flex-1 bg-black/40 border border-white/10 rounded-md px-3 text-xs text-white outline-none focus:border-pink-500/50" 
+                                  placeholder="Keyword ou Prompt Fotorealista..."
+                                />
+                                <button onClick={() => handleGenerateImage(i)} disabled={item.isGeneratingImage} className="bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-90 text-white text-xs px-4 py-2 rounded-md font-bold disabled:opacity-50 flex items-center gap-1 shadow-md">
+                                  {item.isGeneratingImage ? <div className="w-3 h-3 rounded-full border-2 border-white/50 border-t-transparent animate-spin"></div> : (item.imageSourceMode === 'unsplash' ? '🔍' : '✨')}
+                                  {item.imageSourceMode === 'unsplash' ? 'Buscar' : 'Gerar'}
+                                </button>
+                              </div>
+                            )}
+                            
+                            {item.imageSourceMode === 'manual' && (
+                               <input 
+                                  type="text" 
+                                  value={item.customImageUrl || ''} 
+                                  onChange={(e) => updateItem(i, 'customImageUrl', e.target.value)}
+                                  className="w-full bg-black/40 border border-white/10 rounded-md px-3 py-2 text-xs text-white outline-none focus:border-pink-500/50" 
+                                  placeholder="https://..."
+                                />
+                            )}
+
+                            {item.customImageUrl && (
+                              <div className="mt-3 flex items-center gap-3 bg-white/5 px-3 py-2 rounded-md border border-emerald-500/20">
+                                <img src={item.customImageUrl} alt="Preview" className="w-8 h-8 object-cover rounded border border-white/20" />
+                                <span className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider flex-1">
+                                  ✓ Asset Visual Carregado
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      
+                      {/* Status / Play Controls */}
+                      <div className="mt-3 flex items-center justify-between h-6">
+                        <div className="flex items-center gap-2">
+                          {item.renderStatus === 'rendering' && (
+                            <>
+                              <div className="w-3 h-3 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin"></div>
+                              <span className="text-emerald-400 text-xs font-semibold">Cozinhando WebM...</span>
+                            </>
+                          )}
+                          {item.renderStatus === 'success' && <span className="text-emerald-400 text-xs font-bold flex items-center gap-1"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg> Renderizado</span>}
+                          {item.renderStatus === 'error' && <span className="text-red-400 text-xs font-bold">✗ Falha</span>}
+                        </div>
+                        
+                        {item.videoUrl && (
+                          <div className="flex flex-col gap-2 items-end">
+                            <div className="flex gap-2">
+                              <button 
+                                onClick={() => setPlayingVideo(item.videoUrl)}
+                                className="text-xs bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-full font-bold transition-all flex items-center gap-1"
+                              >
+                                ▶ Pré-visualizar
+                              </button>
+                            </div>
+                            
+                            {item.isDownloading && (
+                              <div className="flex items-center gap-2 w-full max-w-[200px]">
+                                <span className="text-[10px] text-purple-400 font-bold">Salvando...</span>
+                                <div className="h-1.5 flex-1 bg-black/50 rounded-full overflow-hidden">
+                                  <div className="h-full bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-100" style={{ width: `${item.downloadProgress || 0}%` }}></div>
+                                </div>
+                                <span className="text-[10px] text-neutral-400">{item.downloadProgress || 0}%</span>
+                              </div>
+                            )}
+
+                            {item.savedLocally && !item.isDownloading && (
+                              <button 
+                                onClick={handleOpenFolder}
+                                className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 rounded border border-emerald-500/30 transition-colors flex items-center gap-1 cursor-pointer"
+                              >
+                                ✓ Abrir
+                              </button>
+                            )}
+
+                            {item.saveError && !item.isDownloading && (
+                              <div className="text-[10px] text-red-400 font-bold bg-red-500/10 px-3 py-1.5 rounded border border-red-500/20 flex items-center gap-1">
+                                ✗ Não salvo
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="mt-4 flex gap-3">
+              <button 
+                onClick={handleRender}
+                disabled={timeline.length === 0}
+                className="flex-[2] bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 disabled:opacity-50 text-white font-bold py-3.5 px-6 rounded-xl transition-all shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_30px_rgba(16,185,129,0.5)] uppercase tracking-widest text-[10px] sm:text-xs flex justify-center items-center gap-2"
+              >
+                Exportar (WebM)
+              </button>
+              
+              <button 
+                onClick={handleSyncTeleprompter}
+                disabled={timeline.length === 0}
+                className="flex-[1.5] bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50 text-white font-bold py-3.5 px-6 rounded-xl transition-all shadow-[0_0_20px_rgba(147,51,234,0.3)] hover:shadow-[0_0_30px_rgba(147,51,234,0.5)] uppercase tracking-widest text-[10px] sm:text-xs flex justify-center items-center gap-2"
+              >
+                📲 Sincronizar Teleprompter
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* COLUNA 3: TIKTOK LIVE PREVIEW */}
+        <section className="lg:col-span-3 flex flex-col items-center justify-start relative h-full min-h-0 pt-0">
+          <div className="mb-4 text-center">
+             <h2 className="text-sm font-bold text-neutral-300 uppercase tracking-widest flex items-center justify-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                Simulador de Tela
+             </h2>
+             <p className="text-[10px] text-neutral-500 mt-1">Como seu espectador verá o efeito</p>
+          </div>
+          
+          <div className="relative w-[280px] h-[500px] bg-black rounded-[2rem] border-[6px] border-[#1a1a1a] shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden flex-shrink-0 relative group">
+            {/* Câmera Frontal Fake */}
+            <div className="absolute top-0 inset-x-0 h-6 flex justify-center z-50">
+              <div className="w-24 h-5 bg-[#1a1a1a] rounded-b-xl"></div>
+            </div>
+
+            {/* Fundo Fake da Live */}
+            <div className="absolute inset-0 bg-gradient-to-b from-blue-900/40 to-black z-0" />
+            <img 
+              src="/live_bg.png" 
+              className="absolute inset-0 w-full h-full object-cover opacity-80 z-0 -rotate-90"
+              alt="Live Background"
+              onError={(e) => { e.currentTarget.src = 'https://picsum.photos/400/800'; }}
+            />
+            
+            {/* UI Fake TikTok */}
+            <div className="absolute inset-0 z-20 pointer-events-none p-4 flex flex-col justify-between">
+               {/* Top UI */}
+               <div className="flex justify-between items-start mt-4">
+                  <div className="bg-black/40 backdrop-blur-sm rounded-full py-1 px-2 flex items-center gap-2 border border-white/10">
+                    <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-pink-500 to-orange-400"></div>
+                    <div className="flex flex-col pr-2">
+                      <span className="text-[8px] font-bold text-white">Criador</span>
+                      <span className="text-[8px] text-neutral-300">12K 👀</span>
+                    </div>
+                  </div>
+                  <div className="w-6 h-6 rounded-full bg-black/40 flex items-center justify-center text-[10px]">✕</div>
+               </div>
+
+               {/* Bottom UI */}
+               <div className="flex items-end justify-between">
+                  <div className="flex flex-col gap-2 w-2/3">
+                    <div className="h-4 w-24 bg-white/20 backdrop-blur-md rounded-full"></div>
+                    <div className="h-3 w-40 bg-white/20 backdrop-blur-md rounded-full"></div>
+                    <div className="h-3 w-32 bg-white/20 backdrop-blur-md rounded-full"></div>
+                  </div>
+                  <div className="flex flex-col gap-4 items-center">
+                    <div className="w-10 h-10 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center">❤️</div>
+                    <div className="w-10 h-10 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center">💬</div>
+                    <div className="w-10 h-10 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center">🎁</div>
+                  </div>
+               </div>
+            </div>
+
+            {/* Video Player (Overlay em Ação) */}
+            {playingVideo ? (
+              <video 
+                key={playingVideo}
+                src={playingVideo} 
+                autoPlay 
+                loop 
+                className="absolute inset-0 w-full h-full object-cover z-30"
+                style={{ mixBlendMode: 'normal' }} // webm tem alpha nativo
+              />
+            ) : (
+              <div className="absolute inset-0 z-30 flex items-center justify-center">
+                <span className="text-white/20 text-xs font-bold tracking-widest text-center px-4">
+                  RENDERIZE E CLIQUE EM PRÉ-VISUALIZAR PARA VER O EFEITO AQUI
+                </span>
+              </div>
+            )}
+          </div>
+        </section>
+
+      </main>
+
+      {/* Global Styles for Custom Scrollbar */}
+      <style dangerouslySetInnerHTML={{__html: `
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: rgba(255, 255, 255, 0.02);
+          border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: rgba(255, 255, 255, 0.1);
+          border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: rgba(255, 255, 255, 0.2);
+        }
+      `}} />
+    </div>
+  );
+}

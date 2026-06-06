@@ -1,0 +1,22 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 17,
+      "text_snippet": "Mas de repente, uma falha na matriz muda tudo.",
+      "emotion_tag": "reviravolta",
+      "retention_score": 90,
+      "dopamine_trigger": 85,
+      "drop_risk": 8,
+      "overlay_priority": "critical",
+      "suggested_overlay_type": "glitch",
+      "density_weight": 85,
+      "imagePrompt": "Mas de repente, uma falha na matriz muda tudo.",
+      "selected": true,
+      "renderStatus": "idle",
+      "imageSourceMode": "ai",
+      "customImageUrl": "",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}

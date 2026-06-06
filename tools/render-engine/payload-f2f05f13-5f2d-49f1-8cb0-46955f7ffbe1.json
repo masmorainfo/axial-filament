@@ -1,0 +1,22 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 0,
+      "text_snippet": "Você acha que sabe como o universo funciona?",
+      "emotion_tag": "questionamento direto",
+      "retention_score": 85,
+      "dopamine_trigger": 70,
+      "drop_risk": 10,
+      "overlay_priority": "high",
+      "suggested_overlay_type": "cinematic_text",
+      "density_weight": 70,
+      "imagePrompt": "Você acha que sabe como o universo funciona?",
+      "selected": true,
+      "renderStatus": "idle",
+      "imageSourceMode": "ai",
+      "customImageUrl": "",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}

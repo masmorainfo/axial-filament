@@ -1,0 +1,22 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 18,
+      "text_snippet": "E foi nesse exato milissegundo de silêncio absoluto... Que percebemos: nós nunca estivemos sozinhos.",
+      "emotion_tag": "revelação, impacto, surpresa",
+      "retention_score": 98,
+      "dopamine_trigger": 95,
+      "drop_risk": 2,
+      "overlay_priority": "critical",
+      "suggested_overlay_type": "cinematic_text",
+      "density_weight": 100,
+      "imagePrompt": "E foi nesse exato milissegundo de silêncio absoluto... Que percebemos: nós nunca estivemos sozinhos.",
+      "selected": true,
+      "renderStatus": "idle",
+      "imageSourceMode": "ai",
+      "customImageUrl": "",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "overlays": [
+    {
+      "id_overlay": "01_chamada___aten__o_cinematic_text",
+      "video_path": "/exports/1780681522253_01_chamada___aten__o_cinematic_text.webm",
+      "anchor_text": "Então, preste muita atenção e guarde essa mensagem para sempre.",
+      "emotion_tag": "chamada à atenção",
+      "order": 1
+    }
+  ]
+}

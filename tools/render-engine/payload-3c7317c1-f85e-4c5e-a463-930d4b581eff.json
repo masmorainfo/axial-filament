@@ -1,0 +1,22 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 25,
+      "text_snippet": "Mas pra entender isso, a gente precisa primeiro entender o que a invisibilidade é. O que ela faz com as pessoas. Por que ela existe. E por que o sistema foi construído para que ela seja a norma, não a exceção.",
+      "emotion_tag": "definição de escopo, questionamento sistêmico, preparação para aprofundamento",
+      "retention_score": 92,
+      "dopamine_trigger": 70,
+      "drop_risk": 8,
+      "overlay_priority": "none",
+      "suggested_overlay_type": null,
+      "density_weight": 60,
+      "imagePrompt": "Mas pra entender isso, a gente precisa primeiro entender o que a invisibilidade é. O que ela faz com as pessoas. Por que ela existe. E por que o sistema foi construído para que ela seja a norma, não a exceção.",
+      "selected": true,
+      "renderStatus": "idle",
+      "imageSourceMode": "ai",
+      "customImageUrl": "",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 28,
+      "text_snippet": "E que chegou a algumas conclusões que contrariam completamente o que você vai ouvir em 99% dos canais que falam sobre criação de conteúdo.",
+      "emotion_tag": "micro cliffhanger",
+      "retention_score": 98,
+      "dopamine_trigger": 95,
+      "drop_risk": 2,
+      "overlay_priority": "critical",
+      "density_weight": 100,
+      "suggested_overlay_type": "cinematic_text",
+      "selected": true,
+      "renderStatus": "idle",
+      "imageSourceMode": "ai",
+      "customImageUrl": "",
+      "imagePrompt": "E que chegou a algumas conclusões que contrariam completamente o que você vai ouvir em 99% dos canais que falam sobre criação de conteúdo.",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 26,
+      "text_snippet": "Então, preste muita atenção e guarde essa mensagem para sempre.",
+      "emotion_tag": "reforço, instrução, importância",
+      "retention_score": 88,
+      "dopamine_trigger": 60,
+      "drop_risk": 15,
+      "overlay_priority": "none",
+      "suggested_overlay_type": "particle",
+      "density_weight": 0,
+      "imagePrompt": "Então, preste muita atenção e guarde essa mensagem para sempre.",
+      "selected": true,
+      "renderStatus": "idle",
+      "imageSourceMode": "ai",
+      "customImageUrl": "",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}

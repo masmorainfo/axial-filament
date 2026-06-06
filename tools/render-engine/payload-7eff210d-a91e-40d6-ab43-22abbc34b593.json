@@ -1,0 +1,22 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 0,
+      "text_snippet": "Você acha que sabe como o universo funciona?",
+      "emotion_tag": "questionamento, intriga",
+      "retention_score": 85,
+      "dopamine_trigger": 70,
+      "drop_risk": 10,
+      "overlay_priority": "none",
+      "suggested_overlay_type": "image_pop",
+      "density_weight": 0,
+      "imagePrompt": "Você acha que sabe como o universo funciona?",
+      "selected": true,
+      "renderStatus": "idle",
+      "imageSourceMode": "unsplash",
+      "customImageUrl": "https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=1024&auto=format&fit=crop",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}

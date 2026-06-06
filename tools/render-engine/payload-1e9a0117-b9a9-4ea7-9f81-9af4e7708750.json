@@ -1,0 +1,22 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 7,
+      "text_snippet": "Pense na imensidão do espaço sideral, com buracos negros massivos engolindo galáxias inteiras. Mas de repente, uma falha na matriz muda tudo.",
+      "emotion_tag": "contextualização, suspense, micro cliffhanger",
+      "retention_score": 80,
+      "dopamine_trigger": 75,
+      "drop_risk": 20,
+      "overlay_priority": "none",
+      "suggested_overlay_type": "glitch",
+      "density_weight": 0,
+      "imagePrompt": "Pense na imensidão do espaço sideral, com buracos negros massivos engolindo galáxias inteiras. Mas de repente, uma falha na matriz muda tudo.",
+      "selected": true,
+      "renderStatus": "idle",
+      "imageSourceMode": "ai",
+      "customImageUrl": "",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}

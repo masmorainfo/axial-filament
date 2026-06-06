@@ -1,0 +1,22 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 6,
+      "text_snippet": "Vou repetir porque é contraintuitivo. A invisibilidade não é o problema que você acha que é.",
+      "emotion_tag": "reforço da contraintuição, ênfase no mistério",
+      "retention_score": 95,
+      "dopamine_trigger": 80,
+      "drop_risk": 3,
+      "overlay_priority": "high",
+      "suggested_overlay_type": "fx",
+      "density_weight": 85,
+      "imagePrompt": "Vou repetir porque é contraintuitivo. A invisibilidade não é o problema que você acha que é.",
+      "selected": true,
+      "renderStatus": "idle",
+      "imageSourceMode": "ai",
+      "customImageUrl": "",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}

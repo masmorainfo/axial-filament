@@ -1,0 +1,22 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 26,
+      "text_snippet": "Que percebemos: nós nunca estivemos sozinhos.",
+      "emotion_tag": "revelação chocante",
+      "retention_score": 98,
+      "dopamine_trigger": 95,
+      "drop_risk": 2,
+      "overlay_priority": "critical",
+      "suggested_overlay_type": "cinematic_text",
+      "density_weight": 95,
+      "imagePrompt": "Que percebemos: nós nunca estivemos sozinhos.",
+      "selected": true,
+      "renderStatus": "idle",
+      "imageSourceMode": "ai",
+      "customImageUrl": "",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}

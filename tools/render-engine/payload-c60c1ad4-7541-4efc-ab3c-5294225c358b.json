@@ -1,0 +1,22 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 21,
+      "text_snippet": "E foi nesse exato milissegundo de silêncio absoluto...",
+      "emotion_tag": "tensão crescente",
+      "retention_score": 92,
+      "dopamine_trigger": 90,
+      "drop_risk": 5,
+      "overlay_priority": "high",
+      "suggested_overlay_type": "heartbeat",
+      "density_weight": 75,
+      "imagePrompt": "E foi nesse exato milissegundo de silêncio absoluto...",
+      "selected": true,
+      "renderStatus": "idle",
+      "imageSourceMode": "ai",
+      "customImageUrl": "",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}

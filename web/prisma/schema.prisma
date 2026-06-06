@@ -1,0 +1,37 @@
+// Prisma schema para o Diretor Visual Inteligente
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Preset {
+  id              String   @id @default(cuid())
+  emotionTag      String   // ex: "suspense", "humor"
+  overlayType     String   // ex: "cinematic_text", "particle"
+  content         String?  // Texto ou URL de imagem padrão
+  fontFamily      String?
+  colorPalette    String?  // Pode ser armazenado como string JSON
+  motionPreset    String?
+  intensity       Int      @default(5)
+  densityWeight   Int      @default(5)
+  
+  // Aprendizado do Usuário (V2)
+  hitRate         Int      @default(0) // Quantas vezes foi aprovado vs rejeitado
+  performanceScore Int     @default(50) // Nota dada pela engine de retenção
+
+  createdAt       DateTime @default(now())
+}
+
+// Sistema de DNA Visual (V2)
+model CreatorDNA {
+  id              String   @id @default(cuid())
+  name            String   @unique // ex: "TikTok Story", "MrBeast"
+  description     String?
+  stylePreferences String? // JSON: estilos visuais preferidos
+  createdAt       DateTime @default(now())
+}

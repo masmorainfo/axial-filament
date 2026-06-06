@@ -1,0 +1,22 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 0,
+      "text_snippet": "A primeira conclusão é essa: A invisibilidade não é o problema que você acha que é.",
+      "emotion_tag": "afirmação contraintuitiva, curiosidade inicial",
+      "retention_score": 90,
+      "dopamine_trigger": 75,
+      "drop_risk": 5,
+      "overlay_priority": "critical",
+      "suggested_overlay_type": "cinematic_text",
+      "density_weight": 90,
+      "imagePrompt": "A primeira conclusão é essa: A invisibilidade não é o problema que você acha que é.",
+      "selected": true,
+      "renderStatus": "idle",
+      "imageSourceMode": "ai",
+      "customImageUrl": "",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}

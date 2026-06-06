@@ -1,0 +1,22 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 4,
+      "text_snippet": "Boom! Tudo o que te ensinaram na escola estava errado!",
+      "emotion_tag": "quebra de expectativa",
+      "retention_score": 95,
+      "dopamine_trigger": 90,
+      "drop_risk": 5,
+      "overlay_priority": "critical",
+      "suggested_overlay_type": "fx",
+      "density_weight": 90,
+      "imagePrompt": "Boom! Tudo o que te ensinaram na escola estava errado!",
+      "selected": true,
+      "renderStatus": "idle",
+      "imageSourceMode": "ai",
+      "customImageUrl": "",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}
