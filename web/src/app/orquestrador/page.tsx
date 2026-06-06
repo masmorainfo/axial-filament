@@ -277,19 +277,19 @@ export default function Orquestrador() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-100 p-8 font-sans flex flex-col h-screen overflow-hidden">
-      <div className="max-w-5xl mx-auto w-full flex flex-col h-full space-y-6">
+    <div className="min-h-screen bg-neutral-950 text-neutral-100 p-4 md:p-8 font-sans flex flex-col h-[100dvh] overflow-hidden">
+      <div className="max-w-5xl mx-auto w-full flex flex-col h-full space-y-4 md:space-y-6">
         
         {/* HEADER */}
-        <div className="flex items-center justify-between border-b border-neutral-800 pb-4 flex-shrink-0">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-neutral-800 pb-4 flex-shrink-0 gap-4">
           <div>
-            <h1 className="text-3xl font-black bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">
+            <h1 className="text-2xl md:text-3xl font-black bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">
               TELEPROMPTER O.A.C.
             </h1>
-            <p className="text-neutral-400 mt-1">Orquestrador Autônomo Contextual</p>
+            <p className="text-xs md:text-sm text-neutral-400 mt-1">Orquestrador Autônomo Contextual</p>
           </div>
           
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
             <div className="flex items-center gap-2 bg-neutral-900 px-4 py-2 rounded-lg border border-neutral-800 hidden sm:flex">
               <Server className="w-4 h-4 text-neutral-500" />
               <input 
@@ -303,7 +303,7 @@ export default function Orquestrador() {
             
             <button 
               onClick={toggleListening}
-              className={`flex items-center gap-2 px-6 py-2 rounded-full font-bold transition-all ${isListening ? 'bg-red-500/10 text-red-500 border border-red-500/50 shadow-[0_0_15px_rgba(239,68,68,0.3)] animate-pulse' : 'bg-emerald-500 text-neutral-950 hover:bg-emerald-400'}`}
+              className={`flex items-center justify-center flex-1 sm:flex-none gap-2 px-4 md:px-6 py-2 md:py-3 rounded-full font-bold transition-all text-sm md:text-base ${isListening ? 'bg-red-500/10 text-red-500 border border-red-500/50 shadow-[0_0_15px_rgba(239,68,68,0.3)] animate-pulse' : 'bg-emerald-500 text-neutral-950 hover:bg-emerald-400'}`}
             >
               {isListening ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
               {isListening ? 'ESCUTANDO...' : 'INICIAR ESCUTA'}
@@ -312,12 +312,12 @@ export default function Orquestrador() {
         </div>
 
         {/* MAIN TELEPROMPTER VIEW */}
-        <div className="flex-1 flex gap-6 overflow-hidden">
+        <div className="flex-1 flex flex-col-reverse md:flex-row gap-4 md:gap-6 overflow-hidden">
           
           {/* COLUMN 1: TELEPROMPTER SCROLL */}
           <div 
             ref={scrollRef}
-            className="flex-[2] bg-neutral-900/50 border border-neutral-800 rounded-3xl p-8 overflow-y-auto custom-scrollbar relative shadow-inner"
+            className="flex-[2] bg-neutral-900/50 border border-neutral-800 rounded-2xl md:rounded-3xl p-4 md:p-8 overflow-y-auto custom-scrollbar relative shadow-inner"
           >
             {timeline.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-neutral-500">
@@ -338,8 +338,8 @@ export default function Orquestrador() {
                       ref={isActive ? activeItemRef : null}
                       onClick={() => setCurrentIndex(index)} // Permite pular clicando
                       className={`
-                        p-6 rounded-2xl transition-all duration-500 cursor-pointer
-                        ${isActive ? 'bg-neutral-800 border-l-4 border-l-pink-500 shadow-[0_0_30px_rgba(236,72,153,0.1)] opacity-100 scale-105' : ''}
+                        p-4 md:p-6 rounded-2xl transition-all duration-500 cursor-pointer
+                        ${isActive ? 'bg-neutral-800 border-l-4 border-l-pink-500 shadow-[0_0_30px_rgba(236,72,153,0.1)] opacity-100 scale-100 md:scale-105' : ''}
                         ${isPast ? 'opacity-30 grayscale' : ''}
                         ${!isActive && !isPast ? 'opacity-60 hover:opacity-80 hover:bg-neutral-800/50' : ''}
                       `}
@@ -355,7 +355,7 @@ export default function Orquestrador() {
 
                       <p className={`
                         font-medium leading-relaxed transition-all
-                        ${isActive ? 'text-2xl text-white' : 'text-xl text-neutral-400'}
+                        ${isActive ? 'text-xl md:text-2xl text-white' : 'text-lg md:text-xl text-neutral-400'}
                       `}>
                         {chunk.text_snippet}
                       </p>
@@ -379,12 +379,12 @@ export default function Orquestrador() {
           </div>
 
           {/* COLUMN 2: SIDEBAR METRICS */}
-          <div className="flex-[1] flex flex-col gap-6 max-w-sm">
+          <div className="flex-[1] flex flex-row md:flex-col gap-4 md:gap-6 w-full md:max-w-sm overflow-x-auto md:overflow-visible flex-shrink-0">
             
             {/* STT Buffer */}
-            <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 flex-shrink-0">
-              <h2 className="text-xs font-bold text-neutral-500 uppercase tracking-widest mb-4">Reconhecimento de Voz</h2>
-              <div className="h-32 bg-neutral-950 rounded-xl p-4 border border-neutral-800 font-mono text-sm text-neutral-400 overflow-hidden relative">
+            <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 md:p-6 flex-1 md:flex-none flex flex-col min-w-[200px]">
+              <h2 className="text-[10px] md:text-xs font-bold text-neutral-500 uppercase tracking-widest mb-2 md:mb-4">Reconhecimento de Voz</h2>
+              <div className="flex-1 md:h-32 bg-neutral-950 rounded-xl p-3 border border-neutral-800 font-mono text-xs md:text-sm text-neutral-400 overflow-y-auto relative">
                 {isListening ? (
                   <p>{transcriptBuffer || "Fale para rolar o teleprompter..."}</p>
                 ) : (
@@ -396,8 +396,8 @@ export default function Orquestrador() {
             </div>
 
             {/* Status */}
-            <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 flex-1 flex flex-col">
-              <h2 className="text-xs font-bold text-neutral-500 uppercase tracking-widest mb-4">Painel de Controle</h2>
+            <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 md:p-6 flex-1 flex flex-col min-w-[200px]">
+              <h2 className="text-[10px] md:text-xs font-bold text-neutral-500 uppercase tracking-widest mb-2 md:mb-4">Painel de Controle</h2>
               
               <div className="space-y-4 flex-1">
                 <div className="bg-neutral-950 p-4 rounded-xl border border-neutral-800">
