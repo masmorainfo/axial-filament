@@ -8,13 +8,12 @@ export async function POST(request: Request) {
     const prompt = body.prompt;
     const hfToken = body.hfToken || process.env.HUGGINGFACE_API_KEY;
     const unsplashKey = body.unsplashKey || process.env.UNSPLASH_ACCESS_KEY;
+    const siliconflowKey = body.siliconflowKey || process.env.SILICONFLOW_API_KEY;
     const mode = body.mode;
 
     if (!prompt) {
       return NextResponse.json({ error: 'Prompt vazio' }, { status: 400 });
     }
-
-    let imageGenerated = false;
 
     if (mode === 'unsplash') {
       if (unsplashKey) {
@@ -24,103 +23,134 @@ export async function POST(request: Request) {
             const data = await unsplashRes.json();
             return NextResponse.json({ success: true, imageUrl: data.urls.regular, source: 'unsplash' });
           } else {
-            console.log("Aviso: Falha na API do Unsplash (cota excedida?). Caindo para fallback de IA.");
+            console.log("Aviso: Falha na API do Unsplash. Caindo para IA.");
           }
         } catch (e) {
           console.log("Erro ao buscar no Unsplash:", e);
         }
       } else {
-        console.log("Aviso: Chave do Unsplash não configurada. Caindo para fallback de IA.");
+        console.log("Aviso: Chave do Unsplash não configurada. Caindo para IA.");
       }
     }
 
-    // 1. Otimiza o prompt usando LLM para garantir qualidade cinematográfica
+    // 1. Otimiza o prompt usando LLM para garantir qualidade
     let finalPrompt = prompt;
     try {
-      const enhancementPrompt = `Você é um engenheiro de prompts especialista em imagens fotorealistas e cinematográficas.
-A partir da ideia base abaixo, crie um prompt de geração de imagem super detalhado em inglês.
-Adicione descritores de alta qualidade como: cinematic lighting, 8k resolution, highly detailed, vivid colors, depth of field.
-Seja conciso, retorne APENAS o prompt final em inglês, sem explicações.
-
-Ideia Base: "${prompt}"`;
-
+      const enhancementPrompt = `Você é um engenheiro de prompts especialista em imagens fotorealistas. A partir da ideia base abaixo, crie um prompt em inglês, adicione descritores como: cinematic lighting, highly detailed. Retorne APENAS o prompt em inglês. Ideia Base: "${prompt}"`;
       const enhancedResponse = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.5-flash',
         contents: enhancementPrompt,
         config: { temperature: 0.7 }
       });
-      
       finalPrompt = enhancedResponse.text?.trim() || prompt;
-      console.log("Prompt aprimorado:", finalPrompt);
     } catch (llmError: any) {
-      console.log("Aviso: O Gemini falhou ao aprimorar o prompt. Usando original.");
+      console.log("Aviso: Falha ao aprimorar o prompt. Usando original.");
+    }
+
+    let togetherErrorDetails = "";
+
+    // 1.5 Tenta gerar com Together.ai se a chave estiver presente (usando a variavel siliconflowKey reaproveitada)
+    if (siliconflowKey && siliconflowKey.trim().length > 0) {
+      try {
+        console.log("Usando Together.ai API para gerar imagem...");
+        const tgResponse = await fetch("https://api.together.xyz/v1/images/generations", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${siliconflowKey}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: "black-forest-labs/FLUX.1-schnell",
+            prompt: finalPrompt,
+            steps: 4,
+            n: 1,
+            height: 1024,
+            width: 1024
+          })
+        });
+
+        if (tgResponse.ok) {
+          const tgData = await tgResponse.json();
+          const imageUrl = tgData.data?.[0]?.url;
+          const b64Data = tgData.data?.[0]?.b64_json;
+          
+          if (imageUrl) {
+            return NextResponse.json({ success: true, imageUrl: imageUrl, enhancedPrompt: finalPrompt, source: 'togetherai' });
+          } else if (b64Data) {
+            const dataUri = `data:image/jpeg;base64,${b64Data}`;
+            return NextResponse.json({ success: true, imageUrl: dataUri, enhancedPrompt: finalPrompt, source: 'togetherai' });
+          } else {
+             console.error("Together.ai não devolveu imagem no JSON:", tgData);
+             togetherErrorDetails = "Together.ai não devolveu imagem no JSON.";
+          }
+        } else {
+          const errorText = await tgResponse.text().catch(() => '');
+          console.error("Erro na API do Together.ai:", tgResponse.status, errorText);
+          togetherErrorDetails = `Status ${tgResponse.status}: ${errorText}`;
+        }
+      } catch (tgError: any) {
+        console.error("Erro de rede no Together.ai:", tgError);
+        togetherErrorDetails = `Erro de rede: ${tgError.message}`;
+      }
     }
 
     // 2. Tenta gerar imagem com HuggingFace se o token estiver presente
     if (hfToken && hfToken.trim().length > 0) {
+      // (código do HuggingFace inalterado)
       try {
         console.log("Usando HuggingFace API para gerar imagem...");
         const randomSeed = Math.floor(Math.random() * 1000000);
         const uniquePrompt = `${finalPrompt}, highly detailed, variation ${randomSeed}`;
         
-        const hfResponse = await fetch(
-          "https://api-inference.huggingface.co/models/stabilityai/stable-diffusion-xl-base-1.0",
-          {
+        let hfResponse;
+        let attempts = 0;
+        const maxAttempts = 5;
+        // Modelo topo de linha que fica ligado mais frequentemente:
+        const modelUrl = "https://api-inference.huggingface.co/models/stabilityai/stable-diffusion-xl-base-1.0"; 
+
+        while (attempts < maxAttempts) {
+          hfResponse = await fetch(modelUrl, {
             headers: {
               Authorization: `Bearer ${hfToken}`,
               "Content-Type": "application/json",
-              "x-use-cache": "0"
             },
             method: "POST",
             body: JSON.stringify({ 
               inputs: uniquePrompt, 
-              parameters: { seed: randomSeed },
-              options: { use_cache: false } 
+              parameters: { seed: randomSeed }
             }),
-          }
-        );
+          });
 
-        if (hfResponse.ok) {
-          const arrayBuffer = await hfResponse.arrayBuffer();
-          const buffer = Buffer.from(arrayBuffer);
-          const base64Data = buffer.toString('base64');
-          const dataUri = `data:image/jpeg;base64,${base64Data}`;
-          return NextResponse.json({ success: true, imageUrl: dataUri, enhancedPrompt: finalPrompt, source: 'huggingface' });
-        } else {
-          console.log("Falha no HuggingFace, caindo para Pollinations. Status:", hfResponse.status);
+          if (hfResponse.ok) {
+            const arrayBuffer = await hfResponse.arrayBuffer();
+            const buffer = Buffer.from(arrayBuffer);
+            const base64Data = buffer.toString('base64');
+            const dataUri = `data:image/jpeg;base64,${base64Data}`;
+            return NextResponse.json({ success: true, imageUrl: dataUri, enhancedPrompt: finalPrompt, source: 'huggingface' });
+          } else if (hfResponse.status === 503) {
+            // Model is loading
+            const errorData = await hfResponse.json().catch(() => ({}));
+            const waitTime = errorData.estimated_time ? Math.min(errorData.estimated_time * 1000, 10000) : 4000;
+            console.log(`Modelo carregando. Aguardando ${waitTime}ms... (Tentativa ${attempts + 1})`);
+            await new Promise(resolve => setTimeout(resolve, waitTime));
+            attempts++;
+          } else {
+            // Algum outro erro (ex: 401 Unauthorized se a chave for inválida)
+            console.log("Erro no HuggingFace (não foi 503):", hfResponse.status);
+            break;
+          }
         }
-      } catch (hfError) {
-        console.error("Erro HuggingFace:", hfError);
+      } catch (hfError: any) {
+         console.error("Erro interno HuggingFace:", hfError);
       }
     }
 
-    // 3. Fallback Gratuito (Pollinations.ai)
-    try {
-      console.log("Usando Fallback Gratuito (Pollinations.ai)...");
-      const randomSeed = Math.floor(Math.random() * 1000000);
-      const pollinationsUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(finalPrompt)}?width=1024&height=1024&nologo=true&seed=${randomSeed}`;
-      
-      const imgRes = await fetch(pollinationsUrl, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
-          'Accept': 'image/jpeg'
-        }
-      });
-      
-      if (!imgRes.ok) throw new Error('Falha no fallback de imagem gratuita. Status: ' + imgRes.status);
-      
-      const arrayBuffer = await imgRes.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
-      const base64Data = buffer.toString('base64');
-      const dataUri = `data:image/jpeg;base64,${base64Data}`;
-      
-      return NextResponse.json({ success: true, imageUrl: dataUri, enhancedPrompt: finalPrompt, source: 'pollinations' });
-    } catch (pollinationsError) {
-      console.error("Falha no Pollinations, usando imagem placeholder de emergência.");
-      // Último recurso: Placeholder Genérico para não quebrar o motor de renderização
-      const fallbackUrl = "https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=1024&auto=format&fit=crop";
-      return NextResponse.json({ success: true, imageUrl: fallbackUrl, enhancedPrompt: finalPrompt, source: 'emergency_fallback' });
-    }
+    // 3. Se chegou aqui, todas as tentativas (Together e HF) falharam ou não tinham chave
+    console.error("Nenhuma IA de imagem configurada ou disponível conseguiu gerar.");
+    return NextResponse.json({ 
+      error: 'Falha ao conectar com Together AI', 
+      details: togetherErrorDetails || 'A chave não foi configurada ou a API bloqueou.'
+    }, { status: 400 });
 
   } catch (error: any) {
     console.error("Falha fatal ao gerar imagem:", error);

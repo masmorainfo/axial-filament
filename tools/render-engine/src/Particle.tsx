@@ -14,7 +14,8 @@ export const Particle: React.FC<{ emotion: string }> = ({ emotion }) => {
   // Gerar array fixo de 40 partículas
   const particles = new Array(40).fill(0).map((_, i) => {
     const size = 5 + random(i) * 15; // 5px a 20px
-    const startX = random(i + 100) * 100; // 0 a 100%
+    // 0-25% ou 75-100% da tela para manter o meio (25-75%) livre
+    const startX = random(i + 100) < 0.5 ? random(i + 150) * 25 : 75 + random(i + 150) * 25;
     const startY = 110 - random(i + 200) * 40; // começam mais embaixo (70 a 110%)
     const speed = 1 + random(i + 300) * 2; // velocidade de subida
     const wobbleSpeed = 0.05 + random(i + 400) * 0.05; // velocidade do movimento senoidal

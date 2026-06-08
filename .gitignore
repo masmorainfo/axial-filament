@@ -7,3 +7,6 @@ build/
 .tmp/
 .DS_Store
 *.log
+web/public/exports/*.webm
+web/public/exports/*.json
+pasta de arquivos/

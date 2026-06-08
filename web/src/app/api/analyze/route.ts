@@ -58,8 +58,8 @@ ${safeScriptText}
 """`;
 
     const narrativeResponse = await ai.models.generateContent({
-        model: 'gemini-2.5-flash', 
-        contents: narrativePrompt,
+        model: 'gemini-3.5-flash', 
+        contents: [{ role: 'user', parts: [{ text: narrativePrompt }] }],
         config: { responseMimeType: "application/json", responseSchema: narrativeSchema, temperature: 0.2 }
     });
 
@@ -116,8 +116,8 @@ Mapa Narrativo:
 ${JSON.stringify(narrativeData.chunks, null, 2)}`;
 
     const visualResponse = await ai.models.generateContent({
-        model: 'gemini-2.5-flash', 
-        contents: visualPrompt,
+        model: 'gemini-3.5-flash', 
+        contents: [{ role: 'user', parts: [{ text: visualPrompt }] }],
         config: { responseMimeType: "application/json", responseSchema: visualSchema, temperature: 0.3 }
     });
 

@@ -41,13 +41,13 @@ export const ImagePop: React.FC<{ emotion: string; imageUrl?: string }> = ({ emo
   const glowColor = emotion === 'amor' || emotion === 'surpresa' ? 'rgba(236, 72, 153, 0.8)' : 'rgba(168, 85, 247, 0.8)';
 
   return (
-    <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', perspective: 1000 }}>
+    <AbsoluteFill style={{ justifyContent: 'flex-start', alignItems: 'center', paddingTop: '15%', perspective: 1000 }}>
       {/* Halo / Glow effect behind the image */}
       <div
         style={{
           position: 'absolute',
-          width: '600px',
-          height: '600px',
+          width: '450px',
+          height: '450px',
           background: `radial-gradient(circle, ${glowColor} 0%, transparent 70%)`,
           transform: `scale(${scaleIn * 1.5})`,
           opacity: scaleIn * 0.5 * (1 - exitProgress),
@@ -60,8 +60,8 @@ export const ImagePop: React.FC<{ emotion: string; imageUrl?: string }> = ({ emo
         style={{
           transform: `translateY(${totalY}px) scale(${currentScale}) rotate(${totalRotation}deg)`,
           opacity: exitOpacity,
-          width: '500px',
-          height: '500px',
+          width: '350px',
+          height: '350px',
           background: 'linear-gradient(135deg, #1e1e2f, #2a2a4a)',
           border: '12px solid rgba(255, 255, 255, 0.9)',
           borderRadius: '50px',

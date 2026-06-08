@@ -110,6 +110,7 @@ export default function Studio() {
           prompt: timeline[index].imagePrompt,
           hfToken: apiKeys.huggingface,
           unsplashKey: apiKeys.unsplash,
+          siliconflowKey: apiKeys.siliconflow,
           mode: timeline[index].imageSourceMode
         })
       });
@@ -118,7 +119,7 @@ export default function Studio() {
       if (data.success) {
         updateItem(index, 'customImageUrl', data.imageUrl);
       } else {
-        alert('Erro ao buscar/gerar imagem: ' + data.error);
+        alert('Erro ao buscar imagem: ' + data.error + '\nDetalhes: ' + (data.details || 'Sem detalhes'));
       }
     } catch (e) {
       console.error(e);
@@ -267,13 +268,23 @@ export default function Studio() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">HuggingFace Token (Para IA)</label>
+                <label className="block text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">HuggingFace Token</label>
                 <input 
                   type="password" 
                   value={apiKeys.huggingface}
                   onChange={e => setApiKeys(prev => ({...prev, huggingface: e.target.value}))}
                   className="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-pink-500 focus:ring-1 focus:ring-pink-500 transition-all"
                   placeholder="ex: hf_..."
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">Together.ai API Key (Imagens)</label>
+                <input 
+                  type="password" 
+                  value={apiKeys.siliconflow || ''}
+                  onChange={e => setApiKeys(prev => ({...prev, siliconflow: e.target.value}))}
+                  className="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                  placeholder="ex: a1b2c3..."
                 />
               </div>
             </div>

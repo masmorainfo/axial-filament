@@ -1,50 +1,90 @@
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig, Audio, staticFile } from 'remotion';
+import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig, Sequence } from 'remotion';
 
-export const CinematicText: React.FC<{ text: string, emotion: string }> = ({ text, emotion }) => {
+// Helper component to render a single text chunk with its own animation
+const TextChunk: React.FC<{ text: string, emotion: string, duration: number }> = ({ text, emotion, duration }) => {
   const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
 
-  // 1. Slow Zoom suave
-  const currentScale = interpolate(frame, [0, durationInFrames], [0.9, 1.1]);
+  // Subtle floating and zoom
+  const currentScale = interpolate(frame, [0, duration], [0.95, 1.05]);
+  const floatY = Math.sin(frame / 10) * 5;
 
-  // 2. Fade in/out
-  const fadeIn = interpolate(frame, [0, 15], [0, 1], { extrapolateRight: 'clamp' });
-  const fadeOut = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], { extrapolateLeft: 'clamp' });
+  // Faster fade in/out for chunks
+  const fadeDuration = Math.min(10, Math.floor(duration / 3));
+  const fadeIn = interpolate(frame, [0, fadeDuration], [0, 1], { extrapolateRight: 'clamp' });
+  const fadeOut = interpolate(frame, [duration - fadeDuration, duration], [1, 0], { extrapolateLeft: 'clamp' });
   const opacity = fadeIn * fadeOut;
 
-  // Paleta Cinematográfica e Brilho
-  const isImpact = emotion === 'revelacao' || emotion === 'choque';
-  const textColor = isImpact ? '#FCD34D' : '#F8FAFC';
-  const glowColor = isImpact ? 'rgba(245, 158, 11, 0.4)' : 'rgba(255, 255, 255, 0.2)';
+  // Fofura/Delicate Palette
+  let textColor = '#FFFFFF';
+  let glowColor = 'rgba(236, 72, 153, 0.5)'; // Pink glow default
 
-  // Fonte Dinâmica Baseada no Tamanho do Texto
-  let dynamicFontSize = '90px';
-  if (text.length > 80) dynamicFontSize = '45px';
-  else if (text.length > 50) dynamicFontSize = '60px';
-  else if (text.length > 25) dynamicFontSize = '75px';
+  if (emotion === 'revelacao' || emotion === 'choque') {
+    textColor = '#FDF6E3';
+    glowColor = 'rgba(245, 158, 11, 0.6)'; // Amber glow
+  } else if (emotion === 'curiosidade' || emotion === 'suspense') {
+    glowColor = 'rgba(168, 85, 247, 0.6)'; // Purple glow
+  }
 
+  // Adjust font size slightly based on chunk length
+  let dynamicFontSize = '55px';
+  if (text.length > 25) dynamicFontSize = '45px';
+  
   return (
-    <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center' }}>
+    <AbsoluteFill style={{ justifyContent: 'flex-end', alignItems: 'center', paddingBottom: '38%' }}>
       <div
         style={{
           opacity,
-          transform: `scale(${currentScale})`,
+          transform: `scale(${currentScale}) translateY(${floatY}px)`,
           fontSize: dynamicFontSize,
-          fontFamily: '"Times New Roman", Times, serif',
-          fontWeight: 800,
+          fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+          fontWeight: 700,
           color: textColor,
           textTransform: 'uppercase',
-          letterSpacing: '5px',
-          textShadow: `0px 10px 30px rgba(0,0,0,0.9), 0px 0px 40px ${glowColor}`,
+          letterSpacing: '3px',
+          textShadow: `0px 4px 15px rgba(0,0,0,0.6), 0px 0px 30px ${glowColor}`,
           textAlign: 'center',
           width: '85%',
-          lineHeight: '1.3',
-          filter: `drop-shadow(0 20px 20px rgba(0,0,0,0.8))`
+          lineHeight: '1.4',
         }}
       >
         {text}
       </div>
-      {/* <Audio src={staticFile("sfx/whoosh.mp3")} /> */}
+    </AbsoluteFill>
+  );
+};
+
+export const CinematicText: React.FC<{ text: string, emotion: string }> = ({ text, emotion }) => {
+  const { durationInFrames } = useVideoConfig();
+
+  // Chunking logic (3 to 4 words per chunk)
+  const words = text.split(' ');
+  const chunks = [];
+  const wordsPerChunk = 4;
+  
+  for (let i = 0; i < words.length; i += wordsPerChunk) {
+    chunks.push(words.slice(i, i + wordsPerChunk).join(' '));
+  }
+
+  // Se o texto for muito curto, não precisa fatiar o tempo
+  if (chunks.length === 0) chunks.push(text);
+
+  const chunkDuration = Math.floor(durationInFrames / chunks.length);
+
+  return (
+    <AbsoluteFill>
+      {chunks.map((chunk, i) => {
+        const startFrame = i * chunkDuration;
+        return (
+          <Sequence
+            key={i}
+            from={startFrame}
+            durationInFrames={chunkDuration}
+            layout="none"
+          >
+            <TextChunk text={chunk} emotion={emotion} duration={chunkDuration} />
+          </Sequence>
+        );
+      })}
     </AbsoluteFill>
   );
 };
