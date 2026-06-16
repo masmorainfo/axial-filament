@@ -2,10 +2,10 @@
   "version": "1.0",
   "overlays": [
     {
-      "id_overlay": "01_chamada_de_aten__o_final_image_pop",
-      "video_path": "/exports/1780937522153_01_chamada_de_aten__o_final_image_pop.webm",
+      "id_overlay": "01_chamada_para_a__o_particle",
+      "video_path": "/exports/1781407157754_01_chamada_para_a__o_particle.webm",
       "anchor_text": "Então, preste muita atenção e guarde essa mensagem para sempre.",
-      "emotion_tag": "chamada de atenção final",
+      "emotion_tag": "chamada para ação",
       "order": 1
     }
   ]

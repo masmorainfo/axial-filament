@@ -18,11 +18,13 @@ const TextChunk: React.FC<{ text: string, emotion: string, duration: number }> =
   let textColor = '#FFFFFF';
   let glowColor = 'rgba(236, 72, 153, 0.5)'; // Pink glow default
 
-  if (emotion === 'revelacao' || emotion === 'choque') {
+  if (emotion === 'revelacao' || emotion === 'choque' || emotion === 'verdade_dura' || emotion === 'quebra_expectativa') {
     textColor = '#FDF6E3';
     glowColor = 'rgba(245, 158, 11, 0.6)'; // Amber glow
-  } else if (emotion === 'curiosidade' || emotion === 'suspense') {
+  } else if (emotion === 'curiosidade' || emotion === 'suspense' || emotion === 'reflexao') {
     glowColor = 'rgba(168, 85, 247, 0.6)'; // Purple glow
+  } else if (emotion === 'acolhimento' || emotion === 'narrativa') {
+    glowColor = 'rgba(56, 189, 248, 0.6)'; // Light blue glow
   }
 
   // Adjust font size slightly based on chunk length

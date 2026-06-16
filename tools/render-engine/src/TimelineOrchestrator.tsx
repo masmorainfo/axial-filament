@@ -4,6 +4,9 @@ import { CinematicText } from './CinematicText';
 import { Particle } from './Particle';
 import { FX } from './FX';
 import { ImagePop } from './ImagePop';
+import { Vignette } from './Vignette';
+import { WarmGlow } from './WarmGlow';
+import { BRoll } from './BRoll';
 
 export const TimelineOrchestrator: React.FC<RenderPayload> = ({ timeline }) => {
   const { fps } = useVideoConfig();
@@ -40,6 +43,15 @@ export const TimelineOrchestrator: React.FC<RenderPayload> = ({ timeline }) => {
             )}
             {item.suggested_overlay_type === 'heartbeat' && (
               <FX emotion={item.emotion_tag} variant="heartbeat" />
+            )}
+            {item.suggested_overlay_type === 'vignette' && (
+              <Vignette />
+            )}
+            {item.suggested_overlay_type === 'warm_glow' && (
+              <WarmGlow />
+            )}
+            {item.suggested_overlay_type === 'b_roll' && (
+              <BRoll imageUrl={item.customImageUrl} text={item.text_snippet} />
             )}
           </Sequence>
         );

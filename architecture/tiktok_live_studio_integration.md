@@ -11,10 +11,11 @@
 - **A Restrição:** O TikTok Live Studio proíbe o uso de links `localhost` ou IPs locais em sua "Fonte de Link" (Browser Source) por motivos de segurança.
 - **A Solução:** O Orquestrador (Web) é hospedado na Vercel (ex: `https://axial-filament.vercel.app/live`), garantindo uma URL HTTPS confiável que o Live Studio aceita sem restrições.
 
-## 3. O Dilema dos Arquivos Pesados (.webm)
-Como o projeto gera overlays com fundo transparente de alta qualidade (muitas vezes localmente via notebook), precisamos definir a forma de entrega à Vercel:
-- **Opção A (Storage Nuvem):** O notebook renderiza os vídeos pesados localmente e faz upload para um S3/Supabase. O overlay da Vercel toca via streaming da nuvem.
-- **Opção B (Web Nativo):** Substituir vídeos em grande parte por animações CSS/React processadas ao vivo direto no navegador do Live Studio, abolindo a necessidade de uploads pesados.
+## 3. A Solução para Renderização: OBS Studio + WebSockets
+Abandonamos a ideia de exportar centenas de arquivos `.webm` pesados. Confirmamos a adoção de uma arquitetura Web Nativa e Event-Driven:
+- **Render Engine Local (OBS Studio):** Usaremos o OBS Studio rodando localmente na máquina do criador para ser o maestro visual. O OBS usa *Browser Sources* (React/CSS hospedadas na Vercel ou localhost) que são dinâmicas.
+- **Orquestrador via WebSocket:** O Orquestrador (Web App) não gera vídeos. Quando o teleprompter detecta a palavra-chave falada pelo criador, ele envia um comando instantâneo via **OBS WebSocket** (porta 4455 local).
+- **TikTok Live Studio via Virtual Camera:** O OBS recebe o comando WebSocket, exibe o overlay React imediatamente, aplica filtros (ex: Source Clone) e envia a imagem final mixada para o TikTok Live Studio através da **Câmera Virtual do OBS**. Isso dribla as restrições do TikTok e garante zero lag.
 
 ## 4. Integração com o Tikfinity (Pendente de Decisão)
 - O Tikfinity é considerado um excelente intermediário para burlar as limitações da API oficial do TikTok Live.

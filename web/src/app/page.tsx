@@ -5,11 +5,12 @@ export default function Studio() {
   const [scriptText, setScriptText] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [timeline, setTimeline] = useState<any[]>([]);
-  const [presets, setPresets] = useState<Record<string, string>>({});
+  const [presets, setPresets] = useState<Record<string, any>>({});
+  const [dnaConfig, setDnaConfig] = useState({ name: 'Default', stylePreferences: { globalFont: 'Inter', globalColor: '#ec4899' }});
   const [isSaving, setIsSaving] = useState(false);
   const [playingVideo, setPlayingVideo] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
-  const [apiKeys, setApiKeys] = useState({ unsplash: '', huggingface: '' });
+  const [apiKeys, setApiKeys] = useState({ unsplash: '', huggingface: '', siliconflow: '' });
 
   // Load presets on mount
   useEffect(() => {
@@ -19,9 +20,22 @@ export default function Studio() {
         if (Array.isArray(data)) {
           const loadedPresets: Record<string, string> = {};
           data.forEach(p => {
-            loadedPresets[p.emotionTag] = p.overlayType;
+            loadedPresets[p.emotionTag] = p;
           });
           setPresets(loadedPresets);
+        }
+      })
+      .catch(console.error);
+      
+    fetch('/api/dna')
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          const latestDna = data[0];
+          setDnaConfig({
+            name: latestDna.name,
+            stylePreferences: latestDna.stylePreferences ? JSON.parse(latestDna.stylePreferences) : { globalFont: 'Inter', globalColor: '#ec4899' }
+          });
         }
       })
       .catch(console.error);
@@ -31,10 +45,51 @@ export default function Studio() {
     if (savedKeys) {
       setApiKeys(JSON.parse(savedKeys));
     }
+
+    // Load drafts
+    const savedScript = localStorage.getItem('vlaeg_draft_script');
+    if (savedScript) setScriptText(savedScript);
+
+    const savedTimeline = localStorage.getItem('vlaeg_draft_timeline');
+    if (savedTimeline) {
+      try {
+        setTimeline(JSON.parse(savedTimeline));
+      } catch (e) {}
+    }
   }, []);
 
-  const saveKeys = () => {
+  // Auto-save scriptText
+  useEffect(() => {
+    if (scriptText) {
+      localStorage.setItem('vlaeg_draft_script', scriptText);
+    } else {
+      localStorage.removeItem('vlaeg_draft_script');
+    }
+  }, [scriptText]);
+
+  // Auto-save timeline
+  useEffect(() => {
+    if (timeline.length > 0) {
+      localStorage.setItem('vlaeg_draft_timeline', JSON.stringify(timeline));
+    } else {
+      localStorage.removeItem('vlaeg_draft_timeline');
+    }
+  }, [timeline]);
+
+  const saveKeys = async () => {
     localStorage.setItem('vlaeg_keys', JSON.stringify(apiKeys));
+    try {
+      await fetch('/api/dna', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: dnaConfig.name,
+          stylePreferences: dnaConfig.stylePreferences
+        })
+      });
+    } catch (e) {
+      console.error('Failed to save DNA config', e);
+    }
     setShowSettings(false);
   };
 
@@ -54,17 +109,25 @@ export default function Studio() {
       }
       
       if (data.timeline) {
-        const timelineWithPresets = data.timeline.map((item: any) => ({
-          ...item,
-          suggested_overlay_type: presets[item.emotion_tag] || item.suggested_overlay_type,
-          selected: true,
-          renderStatus: 'idle',
-          imageSourceMode: 'ai',
-          customImageUrl: '',
-          imagePrompt: item.text_snippet,
-          isGeneratingImage: false,
-          videoUrl: null
-        }));
+        const timelineWithPresets = data.timeline.map((item: any) => {
+          const preset = presets[item.emotion_tag];
+          return {
+            ...item,
+            suggested_overlay_type: preset?.overlayType || item.suggested_overlay_type,
+            intensity: preset?.intensity || 5,
+            fontFamily: preset?.fontFamily || dnaConfig.stylePreferences?.globalFont || 'Inter',
+            colorPalette: preset?.colorPalette || dnaConfig.stylePreferences?.globalColor || '#ec4899',
+            densityWeight: preset?.densityWeight || item.density_weight || 5,
+            showAdvanced: false,
+            selected: true,
+            renderStatus: 'idle',
+            imageSourceMode: 'ai',
+            customImageUrl: '',
+            imagePrompt: item.text_snippet,
+            isGeneratingImage: false,
+            videoUrl: null
+          };
+        });
         setTimeline(timelineWithPresets);
       }
     } catch (e) {
@@ -74,16 +137,25 @@ export default function Studio() {
     }
   };
 
-  const handleSavePreset = async (emotionTag: string, overlayType: string) => {
+  const handleSavePreset = async (index: number) => {
     setIsSaving(true);
+    const item = timeline[index];
     try {
+      const payload = {
+        emotionTag: item.emotion_tag,
+        overlayType: item.suggested_overlay_type,
+        intensity: item.intensity,
+        fontFamily: item.fontFamily,
+        colorPalette: item.colorPalette,
+        densityWeight: item.densityWeight
+      };
       await fetch('/api/presets', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ emotionTag, overlayType, intensity: 5 })
+        body: JSON.stringify(payload)
       });
-      setPresets(prev => ({ ...prev, [emotionTag]: overlayType }));
-      alert(`Preset salvo! "${emotionTag}" agora usará "${overlayType}".`);
+      setPresets(prev => ({ ...prev, [item.emotion_tag]: payload }));
+      alert(`Preset salvo! "${item.emotion_tag}" usará estas configurações padrão.`);
     } catch (e) {
       console.error(e);
       alert('Erro ao salvar preset.');
@@ -288,6 +360,46 @@ export default function Studio() {
                 />
               </div>
             </div>
+            
+            <div className="mt-8 pt-6 border-t border-white/10 mb-8">
+              <h3 className="text-lg font-bold mb-2">DNA do Criador</h3>
+              <p className="text-neutral-400 text-xs mb-4">Defina seu estilo visual global para novos projetos.</p>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">Nome do Estilo</label>
+                  <input 
+                    type="text" 
+                    value={dnaConfig.name}
+                    onChange={e => setDnaConfig(prev => ({...prev, name: e.target.value}))}
+                    className="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-pink-500 transition-all text-sm"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">Fonte Padrão</label>
+                    <select 
+                      value={dnaConfig.stylePreferences.globalFont}
+                      onChange={e => setDnaConfig(prev => ({...prev, stylePreferences: {...prev.stylePreferences, globalFont: e.target.value}}))}
+                      className="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-pink-500 transition-all text-sm appearance-none cursor-pointer"
+                    >
+                      <option value="Inter">Inter</option>
+                      <option value="Outfit">Outfit</option>
+                      <option value="Cinzel">Cinzel</option>
+                      <option value="Bebas Neue">Bebas Neue</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">Cor Padrão</label>
+                    <input 
+                      type="color" 
+                      value={dnaConfig.stylePreferences.globalColor}
+                      onChange={e => setDnaConfig(prev => ({...prev, stylePreferences: {...prev.stylePreferences, globalColor: e.target.value}}))}
+                      className="w-full h-[46px] bg-black/50 border border-white/10 rounded-lg px-1 py-1 cursor-pointer"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
 
             <div className="flex justify-end gap-3">
               <button onClick={() => setShowSettings(false)} className="px-5 py-2 rounded-lg text-neutral-400 hover:text-white hover:bg-white/5 transition-colors">Cancelar</button>
@@ -328,11 +440,23 @@ export default function Studio() {
               </button>
               
               <button
-                onClick={() => setScriptText("Você acha que sabe como o universo funciona?\n\nBoom! Tudo o que te ensinaram na escola estava errado!\n\nPense na imensidão do espaço sideral, com buracos negros massivos engolindo galáxias inteiras.\n\nMas de repente, uma falha na matriz muda tudo.\n\nE foi nesse exato milissegundo de silêncio absoluto...\n\nQue percebemos: nós nunca estivemos sozinhos.\n\nEntão, preste muita atenção e guarde essa mensagem para sempre.")}
+                onClick={() => setScriptText("Pare tudo o que você está fazendo agora!\n\nO que eu vou te mostrar hoje custou a carreira de três cientistas de ponta.\n\nO processo era simples: eles misturaram DNA humano com células sintéticas experimentais.\n\nParece até piada, né? Um bando de nerds brincando de Deus no laboratório!\n\nMas a verdade é muito mais pesada... As cobaias não resistiram aos testes iniciais e o resultado foi devastador.\n\nAté que, no meio da madrugada, o alarme principal do complexo disparou.\n\nUm dos espécimes acordou e quebrou o vidro de contenção!\n\nOs seguranças atiraram com tudo, mas a criatura não recuou um milímetro. Era a força bruta contra a nossa arrogância.\n\nEles acharam que tinham contido a ameaça nas sombras do subsolo...\n\nA verdade é que ela já está solta, evoluindo, e respirando o mesmo ar que você!")}
                 className="bg-purple-500/20 hover:bg-purple-500/40 text-purple-300 border border-purple-500/30 px-4 py-3 rounded-xl transition-all font-bold text-sm flex items-center justify-center whitespace-nowrap"
                 title="Carregar Roteiro de Teste (Cobre todos os Efeitos)"
               >
                 🧪 Carregar Teste
+              </button>
+              <button
+                onClick={() => {
+                  if(confirm('Tem certeza? Isso apagará o roteiro e as partituras geradas.')) {
+                    setScriptText('');
+                    setTimeline([]);
+                  }
+                }}
+                className="bg-red-500/20 hover:bg-red-500/40 text-red-300 border border-red-500/30 px-4 py-3 rounded-xl transition-all font-bold text-sm flex items-center justify-center whitespace-nowrap"
+                title="Limpar Rascunho"
+              >
+                🗑️ Limpar
               </button>
             </div>
           </div>
@@ -480,8 +604,11 @@ export default function Studio() {
                             <option value="heartbeat">Tensão / Micro Cliffhanger</option>
                             <option value="image_pop">Imagem B-Roll (Pop)</option>
                           </select>
+                          <button onClick={() => updateItem(i, 'showAdvanced', !item.showAdvanced)} className="text-xs bg-white/5 hover:bg-white/10 text-neutral-300 border border-white/10 px-3 py-2.5 rounded-md transition-all flex items-center justify-center" title="Configurações Avançadas">
+                            ⚙️
+                          </button>
                           <button 
-                            onClick={() => handleSavePreset(item.emotion_tag, item.suggested_overlay_type)}
+                            onClick={() => handleSavePreset(i)}
                             disabled={isSaving}
                             className="text-xs bg-white/5 hover:bg-white/10 text-neutral-300 border border-white/10 px-3 py-2.5 rounded-md transition-all whitespace-nowrap"
                             title="Salvar como padrão para esta emoção"
@@ -489,6 +616,35 @@ export default function Studio() {
                             💾 Pre-set
                           </button>
                         </div>
+                        
+                        {item.showAdvanced && (
+                          <div className="pt-3 mt-3 border-t border-white/5 grid grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-[10px] text-neutral-500 uppercase tracking-widest mb-1">Intensidade (1-10)</label>
+                              <input type="range" min="1" max="10" value={item.intensity} onChange={(e) => updateItem(i, 'intensity', parseInt(e.target.value))} className="w-full accent-pink-500" />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-neutral-500 uppercase tracking-widest mb-1">Densidade (1-10)</label>
+                              <input type="range" min="1" max="10" value={item.densityWeight} onChange={(e) => updateItem(i, 'densityWeight', parseInt(e.target.value))} className="w-full accent-purple-500" />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-neutral-500 uppercase tracking-widest mb-1">Fonte</label>
+                              <select value={item.fontFamily} onChange={(e) => updateItem(i, 'fontFamily', e.target.value)} className="w-full bg-black/40 text-xs text-neutral-200 rounded-md p-1.5 border border-white/10 outline-none focus:border-pink-500/50 cursor-pointer">
+                                <option value="Inter">Inter</option>
+                                <option value="Outfit">Outfit</option>
+                                <option value="Cinzel">Cinzel</option>
+                                <option value="Bebas Neue">Bebas Neue</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-neutral-500 uppercase tracking-widest mb-1">Cor Primária</label>
+                              <div className="flex gap-2">
+                                <input type="color" value={item.colorPalette} onChange={(e) => updateItem(i, 'colorPalette', e.target.value)} className="w-8 h-8 rounded border border-white/10 bg-transparent p-0 cursor-pointer" />
+                                <input type="text" value={item.colorPalette} onChange={(e) => updateItem(i, 'colorPalette', e.target.value)} className="flex-1 bg-black/40 text-xs text-neutral-200 rounded-md p-1.5 border border-white/10 outline-none focus:border-pink-500/50" />
+                              </div>
+                            </div>
+                          </div>
+                        )}
 
                         {/* Image Sub-panel */}
                         {item.suggested_overlay_type === 'image_pop' && (

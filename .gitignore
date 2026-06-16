@@ -8,3 +8,6 @@ build/
 .DS_Store
 *.log
 pasta de arquivos/
+*.wav
+video para analise/
+temp_audio.wav

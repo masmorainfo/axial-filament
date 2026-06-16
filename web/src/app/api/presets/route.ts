@@ -14,14 +14,31 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const data = await request.json();
-    const { emotionTag, overlayType, intensity } = data;
+    const { 
+      emotionTag, 
+      overlayType, 
+      intensity,
+      content,
+      fontFamily,
+      colorPalette,
+      motionPreset,
+      densityWeight
+    } = data;
 
     if (!emotionTag || !overlayType) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    // Procura se já existe um preset para esta emoção. 
-    // Se existir, atualiza. Se não, cria um novo (Upsert manual ou delete/create para simplificar).
+    const payload = {
+      overlayType,
+      intensity: intensity || 5,
+      content: content || null,
+      fontFamily: fontFamily || null,
+      colorPalette: colorPalette || null,
+      motionPreset: motionPreset || null,
+      densityWeight: densityWeight || 5
+    };
+
     const existing = await prisma.preset.findFirst({
       where: { emotionTag }
     });
@@ -29,18 +46,14 @@ export async function POST(request: Request) {
     if (existing) {
       const updated = await prisma.preset.update({
         where: { id: existing.id },
-        data: {
-          overlayType,
-          intensity: intensity || 5
-        }
+        data: payload
       });
       return NextResponse.json(updated);
     } else {
       const created = await prisma.preset.create({
         data: {
           emotionTag,
-          overlayType,
-          intensity: intensity || 5
+          ...payload
         }
       });
       return NextResponse.json(created);
@@ -49,5 +62,33 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error('Failed to save preset:', error);
     return NextResponse.json({ error: 'Failed to save preset' }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const emotionTag = searchParams.get('emotionTag');
+
+    if (!emotionTag) {
+      return NextResponse.json({ error: 'Missing emotionTag parameter' }, { status: 400 });
+    }
+
+    const existing = await prisma.preset.findFirst({
+      where: { emotionTag }
+    });
+
+    if (existing) {
+      await prisma.preset.delete({
+        where: { id: existing.id }
+      });
+      return NextResponse.json({ success: true, message: 'Preset deleted' });
+    } else {
+      return NextResponse.json({ error: 'Preset not found' }, { status: 404 });
+    }
+
+  } catch (error) {
+    console.error('Failed to delete preset:', error);
+    return NextResponse.json({ error: 'Failed to delete preset' }, { status: 500 });
   }
 }
