@@ -9,7 +9,7 @@ export const WarmGlow: React.FC = () => {
   const opacity = interpolate(
     frame,
     [0, fadeDuration, durationInFrames - fadeDuration, durationInFrames],
-    [0, 0.8, 0.8, 0], // Max opacity 80% to keep it subtle
+    [0, 1, 1, 0], 
     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
   );
 
@@ -17,8 +17,9 @@ export const WarmGlow: React.FC = () => {
     <AbsoluteFill
       style={{
         opacity,
-        backgroundColor: '#FF8C00', // Deep warm orange
-        mixBlendMode: 'overlay', // Applies warmth without washing out contrast
+        backdropFilter: 'brightness(1.1) sepia(0.5) saturate(1.5) blur(5px)',
+        WebkitBackdropFilter: 'brightness(1.1) sepia(0.5) saturate(1.5) blur(5px)',
+        backgroundColor: 'rgba(255, 140, 0, 0.1)',
         pointerEvents: 'none',
         zIndex: 5,
       }}

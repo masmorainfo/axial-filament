@@ -41,6 +41,14 @@ const defaultProps: RenderPayload = {
       suggested_overlay_type: "particle",
       density_weight: 4,
     },
+    {
+      start_time_estimate: 11,
+      text_snippet: "Isso muda tudo!",
+      emotion_tag: "suspense",
+      suggested_overlay_type: "liquid_glass",
+      density_weight: 8,
+      customImageUrl: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=600&auto=format&fit=crop"
+    },
   ],
 };
 

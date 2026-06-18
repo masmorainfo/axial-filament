@@ -62,10 +62,13 @@ export const ImagePop: React.FC<{ emotion: string; imageUrl?: string }> = ({ emo
           opacity: exitOpacity,
           width: '350px',
           height: '350px',
-          background: 'linear-gradient(135deg, #1e1e2f, #2a2a4a)',
-          border: '12px solid rgba(255, 255, 255, 0.9)',
+          // Liquid Glass effect for ImagePop
+          background: `linear-gradient(135deg, ${glowColor.replace('0.8', '0.2')}, rgba(255,255,255,0.05))`,
+          backdropFilter: 'blur(40px) saturate(200%)',
+          WebkitBackdropFilter: 'blur(40px) saturate(200%)',
+          border: `2px solid ${glowColor.replace('0.8', '0.5')}`,
           borderRadius: '50px',
-          boxShadow: `0 30px 60px rgba(0,0,0,0.6), 0 0 80px ${glowColor}`,
+          boxShadow: `0 30px 60px rgba(0,0,0,0.6), inset 0 4px 20px rgba(255,255,255,0.2)`,
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',
@@ -73,11 +76,12 @@ export const ImagePop: React.FC<{ emotion: string; imageUrl?: string }> = ({ emo
           color: '#FFF',
           fontFamily: 'system-ui, sans-serif',
           overflow: 'hidden',
-          position: 'relative'
+          position: 'relative',
+          padding: '10px'
         }}
       >
         {imageUrl ? (
-          <img src={imageUrl} alt={emotion} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          <img src={imageUrl} alt={emotion} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '40px' }} />
         ) : (
           <>
             <span style={{ fontSize: '80px', marginBottom: '20px', filter: 'drop-shadow(0 10px 10px rgba(0,0,0,0.5))' }}>
@@ -94,8 +98,9 @@ export const ImagePop: React.FC<{ emotion: string; imageUrl?: string }> = ({ emo
           style={{
             position: 'absolute',
             top: '-50%', left: '-50%', right: '-50%', bottom: '-50%',
-            background: 'linear-gradient(45deg, transparent 40%, rgba(255,255,255,0.4) 50%, transparent 60%)',
+            background: 'linear-gradient(45deg, transparent 40%, rgba(255,255,255,0.2) 50%, transparent 60%)',
             transform: `translateX(${interpolate(frame % 60, [0, 60], [-100, 100])}%)`,
+            pointerEvents: 'none'
           }}
         />
       </div>

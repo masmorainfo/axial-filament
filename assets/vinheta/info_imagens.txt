@@ -1,0 +1,32 @@
+Informações e Prompts das Imagens Base da Vinheta
+=================================================
+
+Este diretório contém os arquivos de base visual para a edição da vinheta no DaVinci Resolve.
+As imagens geradas servem de referência (ou keyframes) para a criação dos clipes de vídeo.
+
+Relação de Arquivos e Prompts:
+
+1. teaser_silhouette_*.png
+   Cena: 00:00 - 00:03 (Abertura de Curiosidade)
+   Prompt Utilizado: Cinematic close-up of glowing digital particles forming an abstract face silhouette in the dark, neon cyberpunk aesthetic, shallow depth of field, Unreal Engine 5 render, 8k resolution
+   Instruções DaVinci: Aplicar Zoom In muito lento e suave (Keyframe de Scale). Som "Riser" crescendo ao fundo.
+
+2. teaser_hud_*.png
+   Cena: 00:03 - 00:07 (A Ruptura)
+   Prompt Utilizado: Abstract high-tech futuristic HUD interface assembling rapidly, glowing neon elements on black background, dynamic camera movement, cinematic lighting, hyper-detailed
+   Instruções DaVinci: Entrada brusca com efeito de "Glitch" ou sobreposição rápida. Cortar sincronizado com a batida ("Swoosh" e "Drop").
+
+3. teaser_eye_*.png
+   Cena: 00:07 - 00:11 (O Clímax Visual - Corte Rápido 1)
+   Prompt Utilizado: A massive glowing digital eye opening, neon purple and orange lighting, hyperrealistic, cinematic
+   Instruções DaVinci: Corte "seco" na batida ("Impact Pop"). Piscar tela (flash branco rápido) no momento do corte.
+
+4. teaser_soundwaves_*.png
+   Cena: 00:07 - 00:11 (O Clímax Visual - Corte Rápido 2)
+   Prompt Utilizado: Soundwaves erupting in slow motion out of a digital screen, colorful particles, high contrast
+   Instruções DaVinci: Corte "seco" na batida subsequente. Adicionar Lens Flare anamórfico na edição.
+
+Próximos Passos:
+- Você pode animar essas imagens usando ferramentas como RunwayML (Gen-2) ou Luma Dream Machine.
+- Importar as animações para o DaVinci Resolve.
+- Adicionar a trilha sonora (SFX) e os textos cinematográficos conforme o script.

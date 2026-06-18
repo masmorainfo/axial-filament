@@ -35,7 +35,7 @@ const visualSchema: Schema = {
         type: Type.OBJECT,
         properties: {
           overlay_priority: { type: Type.STRING },
-          suggested_overlay_type: { type: Type.STRING, enum: ["cinematic_text", "particle", "fx", "glitch", "heartbeat", "image_pop", "alert", "victory", "none", "slow_zoom", "vignette", "warm_glow", "b_roll"] },
+          suggested_overlay_type: { type: Type.STRING, enum: ["cinematic_text", "particle", "fx", "glitch", "heartbeat", "image_pop", "alert", "victory", "none", "slow_zoom", "vignette", "warm_glow", "b_roll", "liquid_glass"] },
           density_weight: { type: Type.INTEGER },
           imagePrompt: { type: Type.STRING, nullable: true },
           short_title: { type: Type.STRING, nullable: true }

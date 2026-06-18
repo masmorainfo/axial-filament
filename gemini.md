@@ -25,7 +25,7 @@ Um sistema inteligente de direção visual para vídeos verticais/lives que anal
       "dopamine_trigger": "number (0-100)",
       "drop_risk": "number (0-100)",
       "overlay_priority": "string (critical | high | medium | low | none)",
-      "suggested_overlay_type": "cinematic_text | particle | fx | image_pop | null",
+      "suggested_overlay_type": "cinematic_text | particle | fx | image_pop | liquid_glass | null",
       "density_weight": "number (1-10)"
     }
   ]

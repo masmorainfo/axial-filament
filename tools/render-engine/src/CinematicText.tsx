@@ -32,24 +32,40 @@ const TextChunk: React.FC<{ text: string, emotion: string, duration: number }> =
   if (text.length > 25) dynamicFontSize = '45px';
   
   return (
-    <AbsoluteFill style={{ justifyContent: 'flex-end', alignItems: 'center', paddingBottom: '38%' }}>
+    <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center' }}>
       <div
         style={{
           opacity,
           transform: `scale(${currentScale}) translateY(${floatY}px)`,
-          fontSize: dynamicFontSize,
-          fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-          fontWeight: 700,
-          color: textColor,
-          textTransform: 'uppercase',
-          letterSpacing: '3px',
-          textShadow: `0px 4px 15px rgba(0,0,0,0.6), 0px 0px 30px ${glowColor}`,
-          textAlign: 'center',
-          width: '85%',
-          lineHeight: '1.4',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          padding: '40px 60px',
+          borderRadius: '32px',
+          // Liquid Glass effect
+          background: `linear-gradient(135deg, ${glowColor.replace('0.6', '0.2')}, rgba(255,255,255,0.02))`,
+          backdropFilter: 'blur(30px) saturate(200%)',
+          WebkitBackdropFilter: 'blur(30px) saturate(200%)',
+          border: `1px solid ${glowColor.replace('0.6', '0.4')}`,
+          boxShadow: `0 20px 50px rgba(0,0,0,0.3), inset 0 2px 20px rgba(255,255,255,0.1), 0 0 40px ${glowColor.replace('0.6', '0.3')}`,
         }}
       >
-        {text}
+        <div
+          style={{
+            fontSize: dynamicFontSize,
+            fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+            fontWeight: 800,
+            color: textColor,
+            textTransform: 'uppercase',
+            letterSpacing: '3px',
+            textShadow: `0px 4px 15px rgba(0,0,0,0.6)`,
+            textAlign: 'center',
+            maxWidth: '800px',
+            lineHeight: '1.2',
+          }}
+        >
+          {text}
+        </div>
       </div>
     </AbsoluteFill>
   );

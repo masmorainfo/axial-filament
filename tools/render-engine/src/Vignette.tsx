@@ -18,7 +18,11 @@ export const Vignette: React.FC = () => {
     <AbsoluteFill
       style={{
         opacity,
-        background: 'radial-gradient(circle, transparent 40%, rgba(0, 0, 0, 0.9) 100%)',
+        background: 'transparent',
+        backdropFilter: 'blur(15px)',
+        WebkitBackdropFilter: 'blur(15px)',
+        maskImage: 'radial-gradient(circle, transparent 50%, black 100%)',
+        WebkitMaskImage: 'radial-gradient(circle, transparent 50%, black 100%)',
         pointerEvents: 'none',
         zIndex: 10,
       }}
