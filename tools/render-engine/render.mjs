@@ -49,6 +49,12 @@ async function startRender() {
       const globalIndex = i + batchIndex;
       
       const isolatedItem = { ...item, start_time_estimate: 0 };
+      
+      // If the imageUrl starts with /assets, it means it's a relative path from the Next.js public directory
+      if (isolatedItem.customImageUrl && isolatedItem.customImageUrl.startsWith('/')) {
+        isolatedItem.customImageUrl = `http://localhost:3000${isolatedItem.customImageUrl}`;
+      }
+
       const isolatedPayload = { timeline: [isolatedItem] };
 
       const composition = await selectComposition({

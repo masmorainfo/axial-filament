@@ -6,7 +6,19 @@ export const Particle: React.FC<{ emotion: string }> = ({ emotion }) => {
   
   const globalOpacity = interpolate(frame, [0, 15, durationInFrames - 15, durationInFrames], [0, 1, 1, 0], { extrapolateRight: 'clamp', extrapolateLeft: 'clamp' });
 
-  // Generate 40 glass bubbles
+  // Definir cor neon vibrante com base na emoção
+  let particleColor = '255, 255, 255';
+  if (emotion === 'revelacao' || emotion === 'choque' || emotion === 'verdade_dura') {
+    particleColor = '245, 158, 11'; // Amber
+  } else if (emotion === 'suspense' || emotion === 'reflexao') {
+    particleColor = '168, 85, 247'; // Purple
+  } else if (emotion === 'humor') {
+    particleColor = '236, 72, 153'; // Pink
+  } else {
+    particleColor = '56, 189, 248'; // Light Blue
+  }
+
+  // Generate 40 neon bubbles
   const particles = new Array(40).fill(0).map((_, i) => {
     const size = 10 + random(i) * 30; // 10px to 40px
     const startX = random(i + 100) < 0.5 ? random(i + 150) * 25 : 75 + random(i + 150) * 25;
@@ -35,12 +47,10 @@ export const Particle: React.FC<{ emotion: string }> = ({ emotion }) => {
               top: `${y}%`,
               width: `${p.size}px`,
               height: `${p.size}px`,
-              background: `linear-gradient(135deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0.05) 100%)`,
+              background: `rgba(${particleColor}, 0.7)`,
               borderRadius: '50%',
-              border: '1px solid rgba(255,255,255,0.4)',
-              boxShadow: `0 8px 32px 0 rgba(0,0,0,0.2), inset 0 0 ${p.size/2}px rgba(255,255,255,0.5)`,
-              backdropFilter: 'blur(8px)',
-              WebkitBackdropFilter: 'blur(8px)',
+              border: `1px solid rgba(255, 255, 255, 0.8)`,
+              boxShadow: `0 0 ${p.size * 1.5}px rgba(${particleColor}, 0.9), inset 0 0 ${p.size/2}px rgba(255,255,255,0.8)`,
               opacity: particleOpacity,
             }}
           />

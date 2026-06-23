@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
+import fs from 'fs';
+import path from 'path';
+import sharp from 'sharp';
 
 export async function POST(request: Request) {
   try {
@@ -13,6 +16,157 @@ export async function POST(request: Request) {
 
     if (!prompt) {
       return NextResponse.json({ error: 'Prompt vazio' }, { status: 400 });
+    }
+
+    if (mode === 'factual') {
+      try {
+        let imageUrl = '';
+        console.log(`Buscando factual_asset para: ${prompt}`);
+        
+        // 1. Tenta Wikipedia API
+        const wikiRes = await fetch(`https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&format=json&piprop=original&titles=${encodeURIComponent(prompt)}`);
+        if (wikiRes.ok) {
+          const wikiData = await wikiRes.json();
+          const pages = wikiData.query?.pages;
+          if (pages) {
+            const pageId = Object.keys(pages)[0];
+            if (pageId !== '-1' && pages[pageId].original?.source) {
+              imageUrl = pages[pageId].original.source;
+              console.log("Encontrado na Wikipedia:", imageUrl);
+            }
+          }
+        }
+        
+        // 2. Fallback para Unsplash se não achar na Wiki
+        if (!imageUrl && unsplashKey) {
+          console.log("Fallback para Unsplash...");
+          const unsplashRes = await fetch(`https://api.unsplash.com/photos/random?query=${encodeURIComponent(prompt)}&orientation=landscape&client_id=${unsplashKey}`);
+          if (unsplashRes.ok) {
+            const unsplashData = await unsplashRes.json();
+            imageUrl = unsplashData.urls.regular;
+          }
+        }
+
+        if (imageUrl) {
+          // Download the image buffer
+          const imgRes = await fetch(imageUrl);
+          if (imgRes.ok) {
+            const arrayBuffer = await imgRes.arrayBuffer();
+            const buffer = Buffer.from(arrayBuffer);
+            
+            // Módulo Anti-Direitos Autorais (Fair Use Transform)
+            let processedBuffer = buffer;
+            const dir = path.join(process.cwd(), 'public', 'assets', 'factual');
+            if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+            
+            const safeName = prompt.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+            const filename = `${safeName}_${Date.now()}.webp`;
+            const filePath = path.join(dir, filename);
+            let finalUrl = `/assets/factual/${filename}`;
+            let transformedByFal = false;
+
+            if (body.falKey) {
+               try {
+                  console.log("Aplicando filtro Anti-Copyright Premium via Fal.ai...");
+                  const base64Data = buffer.toString('base64');
+                  const dataUri = `data:image/jpeg;base64,${base64Data}`;
+                  
+                  // Estética baseada no skill 'taste' (Angelcore / Cloud-trance)
+                  const falPrompt = "same scene but highly stylized, iridescent crystalline bokeh, ethereal glow, molten-gold ember bloom, hyperpop angelcore, cinematic, high contrast, artwork, stylized filter, no text";
+                  
+                  const falResponse = await fetch("https://queue.fal.run/fal-ai/nano-banana-2", {
+                     method: "POST",
+                     headers: {
+                        "Authorization": `Key ${body.falKey}`,
+                        "Content-Type": "application/json"
+                     },
+                     body: JSON.stringify({
+                        prompt: falPrompt,
+                        image_url: dataUri,
+                        image_size: "landscape_16_9",
+                        guidance_scale: 5.5,
+                        num_images: 1
+                     })
+                  });
+                  
+                  if (falResponse.ok) {
+                     const falData = await falResponse.json();
+                     // Fal.ai endpoints return async queue ID or direct result if queue finishes fast,
+                     // but usually we should use the synchronous endpoint or poll. 
+                     // Assuming synchronous URL for nano-banana-2 is "https://fal.run/fal-ai/nano-banana-2"
+                  }
+
+                  // Actually, let's use the sync endpoint: https://fal.run/...
+                  const syncFalResponse = await fetch("https://fal.run/fal-ai/nano-banana-2", {
+                     method: "POST",
+                     headers: {
+                        "Authorization": `Key ${body.falKey}`,
+                        "Content-Type": "application/json"
+                     },
+                     body: JSON.stringify({
+                        prompt: falPrompt,
+                        image_url: dataUri,
+                        image_size: "landscape_16_9",
+                        guidance_scale: 5.5,
+                        num_images: 1
+                     })
+                  });
+
+                  if (syncFalResponse.ok) {
+                     const falData = await syncFalResponse.json();
+                     if (falData.images && falData.images[0]?.url) {
+                        finalUrl = falData.images[0].url;
+                        transformedByFal = true;
+                        console.log("Anti-copyright aplicado com sucesso via Fal.ai:", finalUrl);
+                     }
+                  } else {
+                     console.log("Falha no Fal.ai, caindo para filtro Sharp:", await syncFalResponse.text());
+                  }
+               } catch (e) {
+                  console.error("Erro no Fal.ai, caindo para filtro Sharp:", e);
+               }
+            }
+
+            if (!transformedByFal) {
+               // Fallback: Módulo Anti-Direitos Autorais Básico com Sharp
+               const image = sharp(buffer);
+               const metadata = await image.metadata();
+               const width = metadata.width || 1024;
+               const height = metadata.height || 1024;
+               
+               const cropX = Math.floor(width * 0.05);
+               const cropY = Math.floor(height * 0.05);
+               const cropW = Math.floor(width * 0.90);
+               const cropH = Math.floor(height * 0.90);
+
+               processedBuffer = await image
+                 .extract({ left: cropX, top: cropY, width: cropW, height: cropH })
+                 .flop() 
+                 .tint({ r: 160, g: 130, b: 255 }) // Tom roxo/rosa (Angelcore / Vaporwave)
+                 .modulate({
+                   brightness: 1.15, 
+                   saturation: 1.40  
+                 })
+                 .blur(1) // Desfoque leve para quebrar algoritmos de copyright
+                 .webp({ quality: 75 }) 
+                 .toBuffer();
+                 
+               fs.writeFileSync(filePath, processedBuffer);
+            }
+            
+            return NextResponse.json({ 
+              success: true, 
+              imageUrl: finalUrl,
+              source: transformedByFal ? 'factual_fal_ai' : 'factual_auto'
+            });
+          }
+        }
+
+        return NextResponse.json({ error: 'Nenhuma correspondência exata de imagem encontrada na Wikipedia ou Unsplash' }, { status: 404 });
+      } catch (e: any) {
+        console.error("Erro no fluxo factual:", e);
+        return NextResponse.json({ error: 'Erro ao processar imagem factual', details: e.message }, { status: 500 });
+      }
     }
 
     if (mode === 'unsplash') {

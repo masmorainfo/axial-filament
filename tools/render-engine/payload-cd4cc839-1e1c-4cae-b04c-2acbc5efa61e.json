@@ -1,0 +1,35 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 32,
+      "text_snippet": "E por falar em gênios modernos, dizem que até o visionário Elon Musk tem alguns dos livros dele na mesa de cabeceira!",
+      "emotion_tag": "curiosidade",
+      "retention_score": 88,
+      "dopamine_trigger": 84,
+      "drop_risk": 35,
+      "phonetic_replacements": [
+        {
+          "original": "Elon Musk",
+          "phonetic": "Ílon Masque"
+        }
+      ],
+      "overlay_priority": "high",
+      "suggested_overlay_type": "contextual_premium",
+      "density_weight": 8,
+      "imagePrompt": "Elon Musk",
+      "short_title": null,
+      "editorial_justification": "Quebra de padrão com revelação de curiosidade pop de grande impacto usando figura de autoridade real.",
+      "intensity": 5,
+      "fontFamily": "Inter",
+      "colorPalette": "#ec4899",
+      "densityWeight": 8,
+      "showAdvanced": false,
+      "selected": true,
+      "renderStatus": "rendering",
+      "imageSourceMode": "factual",
+      "customImageUrl": "/assets/factual/elon_musk_1782221341445.webp",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}

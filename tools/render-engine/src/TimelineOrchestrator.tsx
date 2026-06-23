@@ -8,6 +8,7 @@ import { Vignette } from "./Vignette";
 import { WarmGlow } from "./WarmGlow";
 import { BRoll } from "./BRoll";
 import { LiquidGlassOverlay } from "./LiquidGlassOverlay";
+import { ContextualPremiumOverlay } from "./ContextualPremiumOverlay";
 
 export const TimelineOrchestrator: React.FC<RenderPayload> = ({ timeline }) => {
   const { fps } = useVideoConfig();
@@ -25,9 +26,7 @@ export const TimelineOrchestrator: React.FC<RenderPayload> = ({ timeline }) => {
             key={index}
             from={startFrame}
             durationInFrames={effectDuration}
-            layout="none"
-            hidden
-          >
+            premountFor={88}>
             {item.suggested_overlay_type === "cinematic_text" && (
               <CinematicText
                 text={item.text_snippet}
@@ -59,6 +58,13 @@ export const TimelineOrchestrator: React.FC<RenderPayload> = ({ timeline }) => {
             )}
             {item.suggested_overlay_type === "liquid_glass" && (
               <LiquidGlassOverlay
+                text={item.text_snippet}
+                emotion={item.emotion_tag}
+                imageUrl={item.customImageUrl}
+              />
+            )}
+            {item.suggested_overlay_type === "contextual_premium" && (
+              <ContextualPremiumOverlay
                 text={item.text_snippet}
                 emotion={item.emotion_tag}
                 imageUrl={item.customImageUrl}

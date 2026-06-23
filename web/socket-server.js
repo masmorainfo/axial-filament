@@ -133,6 +133,16 @@ io.on('connection', (socket) => {
     }
   });
 
+  // Repasse de eventos do Video Worker
+  socket.on('video_ready', (data) => {
+    console.log(`[Socket] Vídeo pronto (Momento de Ouro): ${data.taskId} -> ${data.index}`);
+    io.emit('video_ready', data);
+  });
+
+  socket.on('video_status', (data) => {
+    io.emit('video_status', data);
+  });
+
   socket.on('disconnect', () => {
     console.log(`[Socket] Cliente desconectado: ${socket.id}`);
   });

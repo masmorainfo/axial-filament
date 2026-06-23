@@ -1,0 +1,39 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 18,
+      "text_snippet": "Alguns críticos comparam sua estética ao cinema de Quentin Tarantino ou à intensidade de Friedrich Nietzsche.",
+      "emotion_tag": "revelacao",
+      "retention_score": 85,
+      "dopamine_trigger": 78,
+      "drop_risk": 40,
+      "phonetic_replacements": [
+        {
+          "original": "Quentin Tarantino",
+          "phonetic": "Quêntin Tarantino"
+        },
+        {
+          "original": "Friedrich Nietzsche",
+          "phonetic": "Frídriki Nítche"
+        }
+      ],
+      "overlay_priority": "high",
+      "suggested_overlay_type": "contextual_premium",
+      "density_weight": 7,
+      "imagePrompt": "Friedrich Nietzsche",
+      "short_title": null,
+      "editorial_justification": null,
+      "intensity": 5,
+      "fontFamily": "Inter",
+      "colorPalette": "#ec4899",
+      "densityWeight": 8,
+      "showAdvanced": false,
+      "selected": true,
+      "renderStatus": "idle",
+      "imageSourceMode": "factual",
+      "customImageUrl": "/assets/factual/friedrich_nietzsche_1782221358123.webp",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}

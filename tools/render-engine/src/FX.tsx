@@ -46,13 +46,13 @@ export const FX: React.FC<{ emotion: string; variant?: string }> = ({ emotion, v
         }}>
           <div style={{
             position: 'absolute', width: '100%', height: '100%',
-            backgroundColor: 'rgba(255, 0, 50, 0.2)', mixBlendMode: 'screen',
+            backgroundColor: 'rgba(255, 50, 50, 0.6)', 
             transform: `translateX(${rRed * intensity}px)`,
             clipPath: `inset(${random(frame + 10) * 80}% 0 ${random(frame + 20) * 80}% 0)`
           }} />
           <div style={{
             position: 'absolute', width: '100%', height: '100%',
-            backgroundColor: 'rgba(0, 255, 255, 0.2)', mixBlendMode: 'screen',
+            backgroundColor: 'rgba(50, 255, 255, 0.6)',
             transform: `translateX(${rCyan * intensity}px)`,
             clipPath: `inset(${random(frame + 30) * 80}% 0 ${random(frame + 40) * 80}% 0)`
           }} />
@@ -86,8 +86,8 @@ export const FX: React.FC<{ emotion: string; variant?: string }> = ({ emotion, v
         border: `2px solid rgba(255, 255, 255, 0.4)`,
         transform: `scale(${shockwaveScale})`,
         opacity: shockwaveOpacity,
-        background: 'linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.05) 100%)',
-        boxShadow: `0 8px 32px 0 rgba(255, 255, 255, 0.2), inset 0 0 20px rgba(255, 255, 255, 0.1)`,
+        background: 'linear-gradient(135deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0.1) 100%)',
+        boxShadow: `0 8px 32px 0 rgba(255, 255, 255, 0.5), inset 0 0 20px rgba(255, 255, 255, 0.4)`,
         backdropFilter: 'blur(10px)',
         WebkitBackdropFilter: 'blur(10px)',
       }} />

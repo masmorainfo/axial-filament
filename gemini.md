@@ -25,7 +25,7 @@ Um sistema inteligente de direção visual para vídeos verticais/lives que anal
       "dopamine_trigger": "number (0-100)",
       "drop_risk": "number (0-100)",
       "overlay_priority": "string (critical | high | medium | low | none)",
-      "suggested_overlay_type": "cinematic_text | particle | fx | image_pop | liquid_glass | null",
+      "suggested_overlay_type": "cinematic_text | particle | fx | image_pop | liquid_glass | factual_asset | null",
       "density_weight": "number (1-10)"
     }
   ]
@@ -66,6 +66,7 @@ Um sistema inteligente de direção visual para vídeos verticais/lives que anal
 2. **Controle de Densidade Visual:** A UI e o validador do backend devem barrar ou emitir avisos (warnings) caso múltiplos overlays sobreponham-se gerando poluição visual (soma de `density_weight` muito alta em um mesmo instante).
 3. **Não-Competição:** Os elementos visuais nunca devem cobrir a área central principal onde o rosto do apresentador geralmente fica (a não ser que seja um FX de tela cheia explícito).
 4. **Reusabilidade (Presets):** Toda configuração de overlay customizada pelo usuário deve ter um botão "Salvar como Preset" atrelado àquela tag emocional específica.
+5. **Lógica de Autoridade (Factual Overlays):** Ao identificar citações de nomes reais, autores, livros ou fatos documentados, o sistema não deve sugerir imagens genéricas de IA (Ex: um homem lendo um livro). Em vez disso, deve usar o overlay `factual_asset` sugerindo a imagem real (Ex: `[ATÍVO_REAL: "livro_estranherismo.png"]`). Isso economiza processamento e eleva a autoridade da narrativa.
 
 ## 🏛️ Invariantes Arquiteturais (Camadas A.N.T.)
 - **Camada 1 (Arquitetura):** POPs definirão estritamente como a LLM deve fatiar o texto e inferir emoções sem alucinar timestamps.
@@ -79,3 +80,9 @@ Um sistema inteligente de direção visual para vídeos verticais/lives que anal
   - Criado script de análise de sincronia áudio/vídeo (`analyze_sync.py`) e resolvido o problema de dessincronização via conversão para Constant Frame Rate (CFR) com `ffmpeg`.
   - Mensurado o atraso (latência) de ~1367ms entre áudio e vídeo na captura, com mitigação via filtro "Atraso de renderização".
   - Validados os testes práticos (end-to-end) da "Saída Interna" (WebSockets -> `/live`), garantindo o funcionamento perfeito das animações dos overlays no navegador (e prontos para o TikTok Live Studio/OBS).
+* **18/06/2026**:
+  - Concluída a renderização visual do guia fonético (Furigana) no Orquestrador (`web/src/app/orquestrador/page.tsx`) utilizando a tag nativa `<ruby>` e `<rt>`.
+  - Corrigido o CSS do `<rt>` removendo posição absoluta e inserido o espaçamento `leading-loose` no texto base do teleprompter para impedir sobreposição entre as linhas.
+  - Implementado o botão "Carregar Teste" (`web/src/app/page.tsx`) com um roteiro rico em palavras estrangeiras (ex: Haruki Murakami, Quentin Tarantino, Friedrich Nietzsche) para validação do modelo fonético da IA.
+* **20/06/2026**:
+  - Refinamento do tratamento de erros no fluxo de "Ativos Factuais" (`web/src/app/page.tsx` e `web/src/app/api/image/route.ts`). Quando as APIs de imagem (Wikipedia/Unsplash) falham ao buscar nomes super específicos (ex: Brooke Erin Duffy), o sistema agora evita gerar alertas agressivos e, em vez disso, guia amigavelmente o usuário informando a indisponibilidade automática e alterando o estado da interface para a aba "Manual", respeitando a regra primária de que "A IA Sugere, o Humano Decide".

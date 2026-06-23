@@ -19,11 +19,12 @@ Criar um sistema que analisa roteiros, sugere inserções de overlays baseados e
 - **UX Improvements:** Botão "Sincronizar Teleprompter" redireciona para o Orquestrador.
 - **Chroma Key Fallback:** Parâmetro `?chroma=true` na rota `/live` para burlar bloqueios do TikTok Live Studio via Captura de Janela.
 - **Presets Avançados e DNA do Criador:** Controles individuais na timeline para Intensidade, Densidade, Fonte e Cor. Ao salvar um Preset, a aplicação persiste as preferências completas na API/Prisma. Configuração do estilo global padrão persistido na rota `/api/dna`.
+- **Identidade Visual Liquid Glass (iOS 26 Style):** Todos os overlays do `render-engine` (`CinematicText`, `ImagePop`, `BRoll`, `FX`, `Particle`, `Vignette`, `WarmGlow`) foram completamente reescritos para usar a estética de vidro translúcido (`backdrop-filter: blur`), substituindo a estética antiga.
 
 ## 🚀 Próximos Passos (Onde continuar na próxima conversa)
+- **Testes Práticos da Nova Estética:** Rodar a timeline com a nova estética de vidro dinâmico dentro do OBS Studio para verificar performance e visual.
 - **Fase Final do VLAEG:** Validar a Captura de Janela no Live Studio.
 - **Nuvem e Webhooks:** Planejar e mover a arquitetura isolada de execução para nuvem / configurar webhooks (se aplicável ao plano atual).
-- **Finalização do Render Engine:** Garantir que o `render-engine` suporte as novas propriedades de Preset Avançado (Intensidade, Fonte, Cor) dinamicamente durante a renderização (WebM).
 
 ## 📦 Como usar este arquivo na nova conversa
 Ao iniciar um novo chat com o assistente, envie o seguinte prompt inicial junto com o conteúdo (ou a referência) deste arquivo:

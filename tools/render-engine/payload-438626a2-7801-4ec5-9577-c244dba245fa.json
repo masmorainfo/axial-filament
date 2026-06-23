@@ -1,0 +1,35 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 32,
+      "text_snippet": "E por falar em gênios modernos, dizem que até o visionário Elon Musk tem alguns dos livros dele na mesa de cabeceira!",
+      "emotion_tag": "revelacao",
+      "retention_score": 89,
+      "dopamine_trigger": 88,
+      "drop_risk": 35,
+      "phonetic_replacements": [
+        {
+          "original": "Elon Musk",
+          "phonetic": "Ílon Masc"
+        }
+      ],
+      "overlay_priority": "high",
+      "suggested_overlay_type": "contextual_premium",
+      "density_weight": 6,
+      "imagePrompt": "E por falar em gênios modernos, dizem que até o visionário Elon Musk tem alguns dos livros dele na mesa de cabeceira!",
+      "short_title": "ELON MUSK",
+      "editorial_justification": null,
+      "intensity": 5,
+      "fontFamily": "Inter",
+      "colorPalette": "#ec4899",
+      "densityWeight": 8,
+      "showAdvanced": false,
+      "selected": true,
+      "renderStatus": "rendering",
+      "imageSourceMode": "ai",
+      "customImageUrl": "https://api.together.ai/shrt/351BOniwsXGRi8WU",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}

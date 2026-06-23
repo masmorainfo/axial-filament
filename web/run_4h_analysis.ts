@@ -11,7 +11,7 @@ const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 const scriptPath = "C:\\AI\\sistema orvelay\\roteiro 4h.txt";
 const outputPath = path.resolve(process.cwd(), "public/exports/teleprompter.json");
 
-async function analyzeChunk(chunkText, chunkIndex) {
+async function analyzeChunk(chunkText: string, chunkIndex: number) {
   console.log(`\n--- Analisando Bloco ${chunkIndex + 1} (${chunkText.length} caracteres) ---`);
   
   // 1. DIRETOR NARRATIVO
@@ -79,7 +79,7 @@ ${chunkText}
           type: Type.OBJECT,
           properties: {
             overlay_priority: { type: Type.STRING },
-            suggested_overlay_type: { type: Type.STRING, enum: ["cinematic_text", "particle", "fx", "glitch", "heartbeat", "image_pop", "alert", "victory", "none", "slow_zoom", "vignette", "warm_glow", "b_roll", "liquid_glass"] },
+            suggested_overlay_type: { type: Type.STRING, enum: ["cinematic_text", "particle", "fx", "glitch", "heartbeat", "image_pop", "alert", "victory", "none", "slow_zoom", "vignette", "warm_glow", "b_roll", "liquid_glass", "factual_asset", "contextual_premium"] },
             density_weight: { type: Type.INTEGER },
             imagePrompt: { type: Type.STRING, nullable: true },
             short_title: { type: Type.STRING, nullable: true }
@@ -113,6 +113,7 @@ Regras de Ouro (Proatividade Visual):
 5. "cinematic_text" deve focar na palavra-chave mais forte do bloco.
 6. DIRETRIZ DE B-ROLL: Se escolher "image_pop" ou "b_roll", preencha 'imagePrompt' com um prompt fotorealista de altíssima qualidade em INGLÊS. Ex: "cinematic, hyper-detailed, dramatic lighting, 8k, [tema]".
 7. short_title: Usado para "victory", "alert" ou "glitch". DEVE SER UM GANCHO mental de 1 a 3 palavras MÁXIMO, ESCRITO EM CAIXA ALTA. Ex: "O SEGREDO", "RISCO MÁXIMO". Deixe null para os outros tipos.
+8. CAMADA DE AUTORIDADE (Factual / Premium): Se o bloco for "factual_asset" ou "contextual_premium", você DEVE preencher 'imagePrompt' APENAS com o Nome Real da entidade. É sua obrigação VERIFICAR internamente a exatidão do nome ou termo (livro, autor, evento histórico) antes de sugerir. O sistema automatizado usará exatamente o que você escrever para buscar as fontes na internet. Não chute termos genéricos. Utilize o termo exato e correto (Ex: "Zack Magiezi", "Mona Lisa", "Friedrich Nietzsche").
 
 Mapa Narrativo:
 ${JSON.stringify(narrativeData.chunks, null, 2)}`;
@@ -127,7 +128,7 @@ ${JSON.stringify(narrativeData.chunks, null, 2)}`;
   const visualData = JSON.parse(visualResponse.text || '{"visuals": []}');
 
   // 3. MERGE
-  const mergedTimeline = narrativeData.chunks.map((chunk, index) => {
+  const mergedTimeline = narrativeData.chunks.map((chunk: any, index: number) => {
     const visual = visualData.visuals[index] || {};
     return {
       ...chunk,
@@ -169,7 +170,7 @@ async function run() {
 
   console.log(`Roteiro dividido em ${chunks.length} partes para processamento...`);
   
-  let finalTimeline = [];
+  let finalTimeline: any[] = [];
   let currentTimeOffset = 0;
 
   for (let i = 0; i < chunks.length; i++) {

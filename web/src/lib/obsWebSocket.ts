@@ -81,20 +81,21 @@ class OBSManager {
     });
   }
 
-  /**
-   * Alterna a visibilidade de uma fonte (Source Clone, Browser Source, etc) dentro de uma cena.
-   */
   async setSourceVisibility(sceneName: string, sourceName: string, visible: boolean) {
     this.enqueue(async () => {
-      // 1. Obter o ID do item na cena
-      const { sceneItemId } = await this.obs.call('GetSceneItemId', { sceneName, sourceName });
-      // 2. Definir se está habilitado (visível) ou não
-      await this.obs.call('SetSceneItemEnabled', { 
-        sceneName, 
-        sceneItemId, 
-        sceneItemEnabled: visible 
-      });
-      console.log(`👁️ Visibilidade de ${sourceName} em ${sceneName} definida para ${visible}`);
+      try {
+        // 1. Obter o ID do item na cena
+        const { sceneItemId } = await this.obs.call('GetSceneItemId', { sceneName, sourceName });
+        // 2. Definir se está habilitado (visível) ou não
+        await this.obs.call('SetSceneItemEnabled', { 
+          sceneName, 
+          sceneItemId, 
+          sceneItemEnabled: visible 
+        });
+        console.log(`👁️ Visibilidade de ${sourceName} em ${sceneName} definida para ${visible}`);
+      } catch (e) {
+        console.warn(`⚠️ Fonte '${sourceName}' não encontrada na cena '${sceneName}'. Adicione uma fonte com este exato nome no OBS para que o efeito funcione.`);
+      }
     });
   }
 
@@ -110,6 +111,44 @@ class OBSManager {
         }
       });
       console.log(`🌐 URL da Browser Source ${sourceName} atualizada para ${newUrl}`);
+    });
+  }
+
+  /**
+   * Garante que os Source Clones necessários existam no OBS.
+   * Cria automaticamente os que faltam referenciando uma fonte base.
+   */
+  async ensureClonesExist(sceneName: string, sourceToClone: string, requiredClones: string[]) {
+    this.enqueue(async () => {
+      try {
+        const { inputs } = await this.obs.call('GetInputList');
+        const existingInputs = new Set(inputs.map(i => i.inputName));
+        
+        for (const cloneName of requiredClones) {
+          if (!existingInputs.has(cloneName)) {
+            console.log(`🛠️ Criando Source Clone: ${cloneName}...`);
+            await this.obs.call('CreateInput', {
+              sceneName: sceneName,
+              inputName: cloneName,
+              inputKind: 'source-clone',
+              inputSettings: {
+                clone: sourceToClone
+              }
+            });
+            
+            // Depois de criar, vamos esconder para não aparecer do nada
+            const { sceneItemId } = await this.obs.call('GetSceneItemId', { sceneName, sourceName: cloneName });
+            await this.obs.call('SetSceneItemEnabled', {
+              sceneName,
+              sceneItemId,
+              sceneItemEnabled: false
+            });
+            console.log(`✅ Clone ${cloneName} criado e ocultado com sucesso.`);
+          }
+        }
+      } catch (e) {
+        console.error('❌ Erro ao tentar criar os clones no OBS:', e);
+      }
     });
   }
 }

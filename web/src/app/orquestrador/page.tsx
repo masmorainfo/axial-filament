@@ -16,7 +16,35 @@ interface TimelineChunk {
   videoUrl?: string | null;
   customImageUrl?: string | null;
   short_title?: string | null;
+  phonetic_replacements?: { original: string; phonetic: string; }[];
 }
+
+const renderSnippetWithPhonetics = (text: string, replacements?: {original: string, phonetic: string}[]) => {
+  if (!replacements || replacements.length === 0) return text;
+  
+  let parts: (string | JSX.Element)[] = [text];
+  replacements.forEach(({original, phonetic}, index) => {
+    if (!original) return;
+    const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`(${escapeRegExp(original)})`, 'gi');
+    
+    parts = parts.flatMap((part, i) => {
+      if (typeof part !== 'string') return [part];
+      const split = part.split(regex);
+      return split.map((s, j) => {
+        if (s.toLowerCase() === original.toLowerCase()) {
+          return (
+            <ruby key={`${index}-${i}-${j}`} className="ruby-text mx-1">
+              {s}<rt className="text-pink-400 font-bold text-[10px] md:text-[12px] tracking-widest bg-black/50 px-1 rounded-sm">{phonetic}</rt>
+            </ruby>
+          );
+        }
+        return s;
+      });
+    });
+  });
+  return parts;
+};
 
 
 export default function Orquestrador() {
@@ -178,6 +206,18 @@ export default function Orquestrador() {
       .split(/\s+/)
       .filter(w => w.length > 3);
 
+    // Adicionar as variações fonéticas no array de palavras esperadas para o Fuzzy Matcher (Levenshtein)
+    if (currentChunk.phonetic_replacements) {
+      currentChunk.phonetic_replacements.forEach(rep => {
+        const phoneticWords = rep.phonetic
+          .toLowerCase()
+          .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "")
+          .split(/\s+/)
+          .filter(w => w.length > 3);
+        expectedWords.push(...phoneticWords);
+      });
+    }
+
     if (expectedWords.length === 0) {
       // Se for um bloco muito curto, só avança com poucas palavras, mas por segurança ignoramos
       return;
@@ -201,7 +241,7 @@ export default function Orquestrador() {
         }
 
         // 2. AVANÇO DO TELEPROMPTER (Gatilho Tardio)
-        if (matchPercentage >= 0.99) {
+        if (matchPercentage >= 0.90) {
           console.log(`[TEXTO] Avançando teleprompter (${(matchPercentage*100).toFixed(0)}%)`);
           advanceTeleprompter(currentChunk);
         }
@@ -214,7 +254,7 @@ export default function Orquestrador() {
     setLastTriggered(chunk.emotion_tag);
     try {
       if (outputMode === 'obs') {
-        const webOverlays = ['cinematic_text', 'glitch', 'particle', 'alert', 'image_pop', 'victory', 'heartbeat', 'vignette', 'warm_glow', 'b_roll'];
+        const webOverlays = ['cinematic_text', 'glitch', 'particle', 'alert', 'image_pop', 'victory', 'heartbeat', 'vignette', 'warm_glow', 'b_roll', 'liquid_glass', 'factual_asset', 'contextual_premium', 'slow_zoom', 'fx'];
         const overlayType = chunk.suggested_overlay_type || 'cinematic_text';
 
         if (webOverlays.includes(overlayType)) {
@@ -396,10 +436,10 @@ export default function Orquestrador() {
                       )}
 
                       <p className={`
-                        font-medium leading-relaxed transition-all
+                        font-medium leading-loose transition-all
                         ${isActive ? 'text-xl md:text-2xl text-white' : 'text-lg md:text-xl text-neutral-400'}
                       `}>
-                        {chunk.text_snippet}
+                        {renderSnippetWithPhonetics(chunk.text_snippet, chunk.phonetic_replacements)}
                       </p>
 
                       {/* Botão de disparo manual */}
@@ -424,11 +464,11 @@ export default function Orquestrador() {
           <div className="flex-[1] flex flex-row md:flex-col gap-4 md:gap-6 w-full md:max-w-sm overflow-x-auto md:overflow-visible flex-shrink-0">
             
             {/* STT Buffer */}
-            <div className="bg-neutral-900/60 backdrop-blur-xl border border-neutral-800/60 rounded-2xl p-4 md:p-6 flex-1 md:flex-none flex flex-col min-w-[200px] shadow-[0_8px_30px_rgba(0,0,0,0.5)]">
+            <div className="bg-neutral-900/60 backdrop-blur-xl border border-neutral-800/60 rounded-2xl p-4 md:p-6 shrink-0 flex flex-col min-w-[200px] shadow-[0_8px_30px_rgba(0,0,0,0.5)]">
               <h2 className="text-[10px] md:text-xs font-bold text-neutral-500 uppercase tracking-widest mb-2 md:mb-4">Reconhecimento de Voz</h2>
-              <div className="flex-1 md:h-32 bg-black/80 rounded-xl p-3 border border-neutral-800/50 font-mono text-xs md:text-sm text-neutral-400 overflow-y-auto relative shadow-[inset_0_0_20px_rgba(0,0,0,0.8)]">
+              <div className="h-32 md:h-48 bg-black/80 rounded-xl p-3 border border-neutral-800/50 font-mono text-xs md:text-sm text-neutral-400 overflow-y-auto relative shadow-[inset_0_0_20px_rgba(0,0,0,0.8)]">
                 {isListening ? (
-                  <p>{transcriptBuffer || "Fale para rolar o teleprompter..."}</p>
+                  <p className="break-words whitespace-pre-wrap">{transcriptBuffer || "Fale para rolar o teleprompter..."}</p>
                 ) : (
                   <div className="flex items-center justify-center h-full text-neutral-600">
                     <MicOff className="w-6 h-6" />
@@ -438,10 +478,10 @@ export default function Orquestrador() {
             </div>
 
             {/* Status */}
-            <div className="bg-neutral-900/60 backdrop-blur-xl border border-neutral-800/60 rounded-2xl p-4 md:p-6 flex-1 flex flex-col min-w-[200px] shadow-[0_8px_30px_rgba(0,0,0,0.5)]">
-              <h2 className="text-[10px] md:text-xs font-bold text-neutral-500 uppercase tracking-widest mb-2 md:mb-4">Painel de Controle</h2>
+            <div className="bg-neutral-900/60 backdrop-blur-xl border border-neutral-800/60 rounded-2xl p-4 flex-1 flex flex-col min-w-[200px] shadow-[0_8px_30px_rgba(0,0,0,0.5)] overflow-y-auto">
+              <h2 className="text-[10px] md:text-xs font-bold text-neutral-500 uppercase tracking-widest mb-2">Painel de Controle</h2>
               
-              <div className="space-y-4 flex-1">
+              <div className="space-y-3 flex-1">
                 <div className="bg-black/60 p-4 rounded-xl border border-neutral-800/50 shadow-[inset_0_0_15px_rgba(0,0,0,0.8)]">
                   <span className="block text-xs text-neutral-500 mb-1">Progresso do Roteiro</span>
                   <div className="flex justify-between items-end">
@@ -479,7 +519,17 @@ export default function Orquestrador() {
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-neutral-800 mt-auto">
+              <div className="pt-4 border-t border-neutral-800 mt-auto flex flex-col gap-2">
+                <button 
+                  onClick={async () => {
+                    const requiredTags = Array.from(new Set(timeline.map(c => c.emotion_tag).filter(Boolean)));
+                    await obsManager.ensureClonesExist("CenaPrincipal", "Navegador_camera", requiredTags as string[]);
+                    alert("Sincronização enviada para o OBS! Os clones que faltavam foram criados.");
+                  }}
+                  className="w-full bg-purple-600/50 hover:bg-purple-500/50 text-purple-200 border border-purple-500/30 py-3 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2"
+                >
+                  <span>Sincronizar OBS (Criar Clones)</span>
+                </button>
                 <button 
                   onClick={() => {
                     setCurrentIndex(0);

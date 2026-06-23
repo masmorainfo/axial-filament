@@ -2,10 +2,10 @@
   "version": "1.0",
   "overlays": [
     {
-      "id_overlay": "01_chamada_para_a__o_particle",
-      "video_path": "/exports/1781407157754_01_chamada_para_a__o_particle.webm",
-      "anchor_text": "Então, preste muita atenção e guarde essa mensagem para sempre.",
-      "emotion_tag": "chamada para ação",
+      "id_overlay": "01_quebra_expectativa_contextual_premium",
+      "video_path": "/exports/1782222020631_01_quebra_expectativa_contextual_premium.webm",
+      "anchor_text": "E por falar em gênios modernos, dizem que até o visionário Elon Musk tem alguns dos livros dele na mesa de cabeceira!",
+      "emotion_tag": "quebra_expectativa",
       "order": 1
     }
   ]

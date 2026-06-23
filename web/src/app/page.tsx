@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
-
+import { io } from 'socket.io-client';
 export default function Studio() {
   const [scriptText, setScriptText] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -10,7 +10,9 @@ export default function Studio() {
   const [isSaving, setIsSaving] = useState(false);
   const [playingVideo, setPlayingVideo] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
-  const [apiKeys, setApiKeys] = useState({ unsplash: '', huggingface: '', siliconflow: '' });
+  const [apiKeys, setApiKeys] = useState({ unsplash: '', huggingface: '', siliconflow: '', falkey: '' });
+  const [expandedImage, setExpandedImage] = useState<{url: string, index: number} | null>(null);
+  const [renderProgress, setRenderProgress] = useState<{current: number, total: number} | null>(null);
 
   // Load presets on mount
   useEffect(() => {
@@ -56,6 +58,46 @@ export default function Studio() {
         setTimeline(JSON.parse(savedTimeline));
       } catch (e) {}
     }
+
+    // Connect to WebSocket for background video updates
+    const socket = io('http://localhost:4000');
+    socket.on('video_status', (data: any) => {
+      if (data.status === 'error') {
+        alert(`O "Momento de Ouro" não pôde ser gerado (Erro: ${data.error}). Ele será modificado automaticamente para um elemento alternativo (Texto Cinematográfico).`);
+      }
+      setTimeline(prev => {
+        const next = [...prev];
+        if (next[data.index]) {
+          next[data.index].renderStatus = data.status === 'generating' ? 'rendering' : data.status;
+          if (data.status === 'generating') {
+             next[data.index].isGeneratingImage = true;
+          } else if (data.status === 'error') {
+             next[data.index].isGeneratingImage = false;
+             next[data.index].suggested_overlay_type = 'cinematic_text';
+             next[data.index].imageSourceMode = 'ai';
+          }
+        }
+        return next;
+      });
+    });
+
+    socket.on('video_ready', (data: any) => {
+      setTimeline(prev => {
+        const next = [...prev];
+        if (next[data.index]) {
+          next[data.index].videoUrl = data.videoUrl;
+          next[data.index].customImageUrl = data.videoUrl;
+          next[data.index].imageSourceMode = 'manual';
+          next[data.index].renderStatus = 'success';
+          next[data.index].isGeneratingImage = false;
+        }
+        return next;
+      });
+    });
+
+    return () => {
+      socket.disconnect();
+    };
   }, []);
 
   // Auto-save scriptText
@@ -113,7 +155,7 @@ export default function Studio() {
           const preset = presets[item.emotion_tag];
           return {
             ...item,
-            suggested_overlay_type: preset?.overlayType || item.suggested_overlay_type,
+            suggested_overlay_type: (preset && preset.overlayType !== undefined) ? preset.overlayType : (item.suggested_overlay_type || 'cinematic_text'),
             intensity: preset?.intensity || 5,
             fontFamily: preset?.fontFamily || dnaConfig.stylePreferences?.globalFont || 'Inter',
             colorPalette: preset?.colorPalette || dnaConfig.stylePreferences?.globalColor || '#ec4899',
@@ -121,9 +163,9 @@ export default function Studio() {
             showAdvanced: false,
             selected: true,
             renderStatus: 'idle',
-            imageSourceMode: 'ai',
+            imageSourceMode: (item.suggested_overlay_type === 'factual_asset' || item.suggested_overlay_type === 'contextual_premium') ? 'factual' : 'ai',
             customImageUrl: '',
-            imagePrompt: item.text_snippet,
+            imagePrompt: item.imagePrompt,
             isGeneratingImage: false,
             videoUrl: null
           };
@@ -183,6 +225,7 @@ export default function Studio() {
           hfToken: apiKeys.huggingface,
           unsplashKey: apiKeys.unsplash,
           siliconflowKey: apiKeys.siliconflow,
+          falKey: apiKeys.falkey,
           mode: timeline[index].imageSourceMode
         })
       });
@@ -191,7 +234,8 @@ export default function Studio() {
       if (data.success) {
         updateItem(index, 'customImageUrl', data.imageUrl);
       } else {
-        alert('Erro ao buscar imagem: ' + data.error + '\nDetalhes: ' + (data.details || 'Sem detalhes'));
+        alert(`Não encontramos uma imagem automática para "${timeline[index].imagePrompt}".\n\nPor favor, selecione a aba MANUAL e cole o link da imagem desejada.`);
+        updateItem(index, 'imageSourceMode', 'manual');
       }
     } catch (e) {
       console.error(e);
@@ -204,10 +248,10 @@ export default function Studio() {
   const handleRender = async () => {
     const itemsToRender = timeline
       .map((t, index) => ({ t, index }))
-      .filter(({ t }) => t.selected && t.renderStatus !== 'rendering');
+      .filter(({ t }) => t.selected && t.renderStatus !== 'rendering' && t.suggested_overlay_type === 'contextual_premium');
       
     if (itemsToRender.length === 0) {
-      alert("Selecione um item (checkbox) que ainda não esteja renderizando!");
+      alert("Nenhum 'Momento de Ouro' (Premium Contextual) selecionado para exportar!");
       return;
     }
 
@@ -217,6 +261,9 @@ export default function Studio() {
       return next;
     });
 
+    setRenderProgress({ current: 0, total: itemsToRender.length });
+
+    let completed = 0;
     // Usar um for...of garante que as renderizações ocorram em fila (uma após a outra)
     // Isso evita travar o computador abrindo vários Chromium e Webpacks ao mesmo tempo
     for (const { t, index } of itemsToRender) {
@@ -242,7 +289,14 @@ export default function Studio() {
         console.error(e);
         updateItem(index, 'renderStatus', 'error');
       }
+      
+      completed++;
+      setRenderProgress({ current: completed, total: itemsToRender.length });
     }
+    
+    setTimeout(() => {
+      setRenderProgress(null);
+    }, 2000);
   };
 
   const handleSyncTeleprompter = async () => {
@@ -359,6 +413,16 @@ export default function Studio() {
                   placeholder="ex: a1b2c3..."
                 />
               </div>
+              <div>
+                <label className="block text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">Fal.ai API Key (Anti-Copyright / Vídeo)</label>
+                <input 
+                  type="password" 
+                  value={apiKeys.falkey || ''}
+                  onChange={e => setApiKeys(prev => ({...prev, falkey: e.target.value}))}
+                  className="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all"
+                  placeholder="ex: fal_key_..."
+                />
+              </div>
             </div>
             
             <div className="mt-8 pt-6 border-t border-white/10 mb-8">
@@ -440,7 +504,7 @@ export default function Studio() {
               </button>
               
               <button
-                onClick={() => setScriptText("Pare tudo o que você está fazendo agora!\n\nO que eu vou te mostrar hoje custou a carreira de três cientistas de ponta.\n\nO processo era simples: eles misturaram DNA humano com células sintéticas experimentais.\n\nParece até piada, né? Um bando de nerds brincando de Deus no laboratório!\n\nMas a verdade é muito mais pesada... As cobaias não resistiram aos testes iniciais e o resultado foi devastador.\n\nAté que, no meio da madrugada, o alarme principal do complexo disparou.\n\nUm dos espécimes acordou e quebrou o vidro de contenção!\n\nOs seguranças atiraram com tudo, mas a criatura não recuou um milímetro. Era a força bruta contra a nossa arrogância.\n\nEles acharam que tinham contido a ameaça nas sombras do subsolo...\n\nA verdade é que ela já está solta, evoluindo, e respirando o mesmo ar que você!")}
+                onClick={() => setScriptText("Você sabia que o renomado escritor Haruki Murakami começou sua carreira administrando um clube de jazz? É verdade!\n\nA atmosfera de suas obras lembra muito a imprevisibilidade de um solo de saxofone.\n\nAlguns críticos comparam sua estética ao cinema de Quentin Tarantino ou à intensidade de Friedrich Nietzsche.\n\nÉ uma verdadeira obra de vanguarda que captura o zeitgeist contemporâneo, quase como uma pintura de Vincent van Gogh ganhando vida.\n\nE por falar em gênios modernos, dizem que até o visionário Elon Musk tem alguns dos livros dele na mesa de cabeceira!\n\nSe você ainda não leu nada desse mestre japonês, não sabe o que está perdendo!")}
                 className="bg-purple-500/20 hover:bg-purple-500/40 text-purple-300 border border-purple-500/30 px-4 py-3 rounded-xl transition-all font-bold text-sm flex items-center justify-center whitespace-nowrap"
                 title="Carregar Roteiro de Teste (Cobre todos os Efeitos)"
               >
@@ -545,8 +609,10 @@ export default function Studio() {
                   Os recortes emocionais aparecerão aqui.
                 </div>
               ) : (
-                timeline.map((item, i) => (
-                  <div key={i} className={`flex gap-4 p-4 border rounded-xl transition-all bg-black/20 backdrop-blur-sm ${item.selected ? 'border-pink-500/40 shadow-[0_0_15px_rgba(236,72,153,0.1)]' : 'border-white/5 hover:border-white/10'}`}>
+                timeline.map((item, i) => {
+                  const isPremium = item.suggested_overlay_type === 'contextual_premium';
+                  return (
+                  <div key={i} className={`flex gap-4 p-4 border rounded-xl transition-all backdrop-blur-sm ${isPremium ? 'bg-gradient-to-br from-yellow-900/20 to-black/40 border-yellow-500/30 shadow-[0_0_20px_rgba(234,179,8,0.1)]' : 'bg-black/20'} ${item.selected && !isPremium ? 'border-pink-500/40 shadow-[0_0_15px_rgba(236,72,153,0.1)]' : (!isPremium ? 'border-white/5 hover:border-white/10' : '')}`}>
                     
                     {/* Checkbox */}
                     <div className="flex pt-3">
@@ -588,6 +654,16 @@ export default function Studio() {
                       
                       <p className="text-neutral-200 text-sm italic mb-4 border-l-2 border-white/10 pl-3">"{item.text_snippet}"</p>
                       
+                      {item.editorial_justification && (
+                        <div className="mb-4 bg-yellow-500/10 border border-yellow-500/20 rounded-md p-2.5 flex items-start gap-2">
+                          <span className="text-yellow-500 text-lg">✨</span>
+                          <div>
+                            <span className="block text-[10px] text-yellow-500/80 uppercase tracking-widest font-bold mb-0.5">Visão do Diretor (Premium)</span>
+                            <p className="text-yellow-200/90 text-xs">{item.editorial_justification}</p>
+                          </div>
+                        </div>
+                      )}
+                      
                       {/* Configuration Controls */}
                       <div className="bg-white/[0.02] border border-white/5 rounded-lg p-3 space-y-3">
                         <div className="flex gap-2 items-center">
@@ -603,6 +679,15 @@ export default function Studio() {
                             <option value="glitch">Glitch / Tensão Extrema</option>
                             <option value="heartbeat">Tensão / Micro Cliffhanger</option>
                             <option value="image_pop">Imagem B-Roll (Pop)</option>
+                            <option value="alert">Alerta (Dados/Atenção)</option>
+                            <option value="victory">Vitória (Prestígio Premium)</option>
+                            <option value="slow_zoom">Reflexão (Zoom Lento)</option>
+                            <option value="vignette">Pausa Dramática (Vinheta)</option>
+                            <option value="warm_glow">Acolhimento (Brilho Quente)</option>
+                            <option value="b_roll">Narrativa (B-Roll Doc)</option>
+                            <option value="liquid_glass">Efeito Vidro Líquido</option>
+                            <option value="factual_asset">Ativo Real (Factual)</option>
+                            <option value="contextual_premium">Premium Contextual (Momento de Ouro)</option>
                           </select>
                           <button onClick={() => updateItem(i, 'showAdvanced', !item.showAdvanced)} className="text-xs bg-white/5 hover:bg-white/10 text-neutral-300 border border-white/10 px-3 py-2.5 rounded-md transition-all flex items-center justify-center" title="Configurações Avançadas">
                             ⚙️
@@ -647,10 +732,10 @@ export default function Studio() {
                         )}
 
                         {/* Image Sub-panel */}
-                        {item.suggested_overlay_type === 'image_pop' && (
-                          <div className="pt-2 border-t border-white/5">
-                            <div className="flex gap-1 bg-black/40 p-1 rounded-md border border-white/5 w-fit mb-3">
-                              {['ai', 'unsplash', 'manual'].map(mode => (
+                        {(item.suggested_overlay_type === 'image_pop' || item.suggested_overlay_type === 'factual_asset' || item.suggested_overlay_type === 'contextual_premium') && (
+                          <div className="pt-3 mt-3 border-t border-white/5 space-y-3">
+                            <div className="flex bg-black/40 p-1 rounded-md mb-2">
+                              {((item.suggested_overlay_type === 'factual_asset' || item.suggested_overlay_type === 'contextual_premium') ? ['factual', 'manual'] : ['ai', 'unsplash', 'manual']).map(mode => (
                                 <button 
                                   key={mode}
                                   onClick={() => updateItem(i, 'imageSourceMode', mode)} 
@@ -661,18 +746,18 @@ export default function Studio() {
                               ))}
                             </div>
                             
-                            {(item.imageSourceMode === 'ai' || item.imageSourceMode === 'unsplash') && (
+                            {(item.imageSourceMode === 'ai' || item.imageSourceMode === 'unsplash' || item.imageSourceMode === 'factual') && (
                               <div className="flex gap-2">
                                 <input 
                                   type="text" 
                                   value={item.imagePrompt || ''} 
                                   onChange={(e) => updateItem(i, 'imagePrompt', e.target.value)}
                                   className="flex-1 bg-black/40 border border-white/10 rounded-md px-3 text-xs text-white outline-none focus:border-pink-500/50" 
-                                  placeholder="Keyword ou Prompt Fotorealista..."
+                                  placeholder={item.imageSourceMode === 'factual' ? "Nome da Entidade (ex: Zack Magiezi)..." : "Keyword ou Prompt Fotorealista..."}
                                 />
-                                <button onClick={() => handleGenerateImage(i)} disabled={item.isGeneratingImage} className="bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-90 text-white text-xs px-4 py-2 rounded-md font-bold disabled:opacity-50 flex items-center gap-1 shadow-md">
-                                  {item.isGeneratingImage ? <div className="w-3 h-3 rounded-full border-2 border-white/50 border-t-transparent animate-spin"></div> : (item.imageSourceMode === 'unsplash' ? '🔍' : '✨')}
-                                  {item.imageSourceMode === 'unsplash' ? 'Buscar' : 'Gerar'}
+                                <button onClick={() => handleGenerateImage(i)} disabled={item.isGeneratingImage} className="bg-gradient-to-r from-purple-600 to-pink-600 hover:opacity-90 text-white text-xs px-4 py-2 rounded-md font-bold disabled:opacity-50 flex items-center gap-1 shadow-md whitespace-nowrap">
+                                  {item.isGeneratingImage ? <div className="w-3 h-3 rounded-full border-2 border-white/50 border-t-transparent animate-spin"></div> : (item.imageSourceMode === 'factual' ? '🎭' : (item.imageSourceMode === 'unsplash' ? '🔍' : '✨'))}
+                                  {item.imageSourceMode === 'factual' ? 'Buscar Real' : (item.imageSourceMode === 'unsplash' ? 'Buscar' : 'Gerar')}
                                 </button>
                               </div>
                             )}
@@ -688,11 +773,20 @@ export default function Studio() {
                             )}
 
                             {item.customImageUrl && (
-                              <div className="mt-3 flex items-center gap-3 bg-white/5 px-3 py-2 rounded-md border border-emerald-500/20">
-                                <img src={item.customImageUrl} alt="Preview" className="w-8 h-8 object-cover rounded border border-white/20" />
-                                <span className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider flex-1">
-                                  ✓ Asset Visual Carregado
+                              <div className="mt-3 flex items-center gap-3 bg-white/5 px-3 py-2 rounded-md border border-emerald-500/20 hover:bg-white/10 transition-colors">
+                                <img 
+                                  src={item.customImageUrl} 
+                                  alt="Preview" 
+                                  className="w-10 h-10 object-cover rounded border border-white/20 cursor-pointer hover:scale-105 transition-transform" 
+                                  onClick={() => setExpandedImage({url: item.customImageUrl, index: i})}
+                                  title="Clique para expandir"
+                                />
+                                <span className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider flex-1 cursor-pointer" onClick={() => setExpandedImage({url: item.customImageUrl, index: i})}>
+                                  ✓ Asset Visual Carregado (Clique para Ver)
                                 </span>
+                                <button onClick={() => updateItem(i, 'customImageUrl', '')} className="text-red-400 hover:text-red-300 bg-red-500/10 px-2 py-1 rounded text-[10px] font-bold">
+                                  Descartar
+                                </button>
                               </div>
                             )}
                           </div>
@@ -721,6 +815,17 @@ export default function Studio() {
                               >
                                 ▶ Pré-visualizar
                               </button>
+                              {item.suggested_overlay_type === 'contextual_premium' && (
+                                <a 
+                                  href={`http://localhost:3001/MainTimeline?props=${encodeURIComponent(JSON.stringify({ timeline: [{ ...item, start_time_estimate: 0, customImageUrl: item.customImageUrl?.startsWith('/') ? `http://localhost:3000${item.customImageUrl}` : item.customImageUrl }] }))}`}
+                                  target="_blank" 
+                                  rel="noopener noreferrer"
+                                  className="text-xs bg-indigo-600/30 hover:bg-indigo-500/50 text-indigo-200 border border-indigo-500/50 px-3 py-1 rounded-full font-bold transition-all flex items-center gap-1 shadow-[0_0_10px_rgba(99,102,241,0.2)]"
+                                >
+                                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+                                  Editar (Remotion)
+                                </a>
+                              )}
                             </div>
                             
                             {item.isDownloading && (
@@ -752,17 +857,25 @@ export default function Studio() {
                       </div>
                     </div>
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
 
             <div className="mt-4 flex gap-3">
               <button 
                 onClick={handleRender}
-                disabled={timeline.length === 0}
+                disabled={timeline.length === 0 || renderProgress !== null}
                 className="flex-[2] bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 disabled:opacity-50 text-white font-bold py-3.5 px-6 rounded-xl transition-all shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_30px_rgba(16,185,129,0.5)] uppercase tracking-widest text-[10px] sm:text-xs flex justify-center items-center gap-2"
               >
-                Exportar (WebM)
+                {renderProgress ? (
+                  <>
+                    <div className="w-4 h-4 rounded-full border-2 border-white/50 border-t-transparent animate-spin"></div>
+                    Renderizando ({Math.round((renderProgress.current / renderProgress.total) * 100)}%)
+                  </>
+                ) : (
+                  'Exportar Premium (WebM)'
+                )}
               </button>
               
               <button 
@@ -778,79 +891,194 @@ export default function Studio() {
 
         {/* COLUNA 3: TIKTOK LIVE PREVIEW */}
         <section className="lg:col-span-3 flex flex-col items-center justify-start relative h-full min-h-0 pt-0">
-          <div className="mb-4 text-center">
+          <div className="mb-4 text-center w-full flex flex-col items-center">
              <h2 className="text-sm font-bold text-neutral-300 uppercase tracking-widest flex items-center justify-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-                Simulador de Tela
+                Simulador de Tela Real
              </h2>
-             <p className="text-[10px] text-neutral-500 mt-1">Como seu espectador verá o efeito</p>
+             <p className="text-[10px] text-neutral-500 mt-1 mb-3">Vídeo Real + Margens do TikTok Live</p>
+             
+
           </div>
           
-          <div className="relative w-[280px] h-[500px] bg-black rounded-[2rem] border-[6px] border-[#1a1a1a] shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden flex-shrink-0 relative group">
-            {/* Câmera Frontal Fake */}
-            <div className="absolute top-0 inset-x-0 h-6 flex justify-center z-50">
-              <div className="w-24 h-5 bg-[#1a1a1a] rounded-b-xl"></div>
-            </div>
+          <div className="relative flex justify-center items-start w-full" style={{ height: '700px' }}>
+            <div className="relative bg-black rounded-[4rem] border-[16px] border-[#1a1a1a] shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden flex-shrink-0 group origin-top"
+                 style={{ width: '1080px', height: '1920px', transform: 'scale(0.35)' }}>
+              {/* Câmera Frontal Fake */}
+              <div className="absolute top-0 inset-x-0 h-[80px] flex justify-center z-50 pointer-events-none">
+                <div className="w-[360px] h-[70px] bg-[#1a1a1a] rounded-b-[2.5rem]"></div>
+              </div>
 
-            {/* Fundo Fake da Live */}
-            <div className="absolute inset-0 bg-gradient-to-b from-blue-900/40 to-black z-0" />
-            <img 
-              src="/live_bg.png" 
-              className="absolute inset-0 w-full h-full object-cover opacity-80 z-0 -rotate-90"
-              alt="Live Background"
-              onError={(e) => { e.currentTarget.src = 'https://picsum.photos/400/800'; }}
-            />
-            
-            {/* UI Fake TikTok */}
-            <div className="absolute inset-0 z-20 pointer-events-none p-4 flex flex-col justify-between">
-               {/* Top UI */}
-               <div className="flex justify-between items-start mt-4">
-                  <div className="bg-black/40 backdrop-blur-sm rounded-full py-1 px-2 flex items-center gap-2 border border-white/10">
-                    <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-pink-500 to-orange-400"></div>
-                    <div className="flex flex-col pr-2">
-                      <span className="text-[8px] font-bold text-white">Criador</span>
-                      <span className="text-[8px] text-neutral-300">12K 👀</span>
-                    </div>
-                  </div>
-                  <div className="w-6 h-6 rounded-full bg-black/40 flex items-center justify-center text-[10px]">✕</div>
-               </div>
-
-               {/* Bottom UI */}
-               <div className="flex items-end justify-between">
-                  <div className="flex flex-col gap-2 w-2/3">
-                    <div className="h-4 w-24 bg-white/20 backdrop-blur-md rounded-full"></div>
-                    <div className="h-3 w-40 bg-white/20 backdrop-blur-md rounded-full"></div>
-                    <div className="h-3 w-32 bg-white/20 backdrop-blur-md rounded-full"></div>
-                  </div>
-                  <div className="flex flex-col gap-4 items-center">
-                    <div className="w-10 h-10 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center">❤️</div>
-                    <div className="w-10 h-10 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center">💬</div>
-                    <div className="w-10 h-10 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center">🎁</div>
-                  </div>
-               </div>
-            </div>
-
-            {/* Video Player (Overlay em Ação) */}
-            {playingVideo ? (
+              {/* Fundo Realista (simulador_de_tela.mp4) */}
+              <div className="absolute inset-0 bg-black z-0" />
               <video 
-                key={playingVideo}
-                src={playingVideo} 
+                src="/simulador_de_tela.mp4" 
                 autoPlay 
                 loop 
-                className="absolute inset-0 w-full h-full object-cover z-30"
-                style={{ mixBlendMode: 'normal' }} // webm tem alpha nativo
+                muted 
+                playsInline
+                className="absolute inset-0 w-full h-full object-cover z-0 opacity-90"
               />
-            ) : (
-              <div className="absolute inset-0 z-30 flex items-center justify-center">
-                <span className="text-white/20 text-xs font-bold tracking-widest text-center px-4">
-                  RENDERIZE E CLIQUE EM PRÉ-VISUALIZAR PARA VER O EFEITO AQUI
-                </span>
+              
+              {/* Sombreamento Superior e Inferior para legibilidade do UI Fake */}
+              <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/80 z-10 pointer-events-none"></div>
+
+              {/* UI Fake TikTok Realista (Escalado ~3.85x) */}
+              <div className="absolute inset-0 z-20 pointer-events-none p-[45px] flex flex-col justify-between">
+                 
+                 {/* Top UI */}
+                 <div className="flex justify-between items-start mt-[50px] w-full">
+                    <div className="flex flex-col gap-[20px] w-full">
+                      <div className="flex justify-between w-full">
+                        <div className="bg-black/40 backdrop-blur-md rounded-full py-[12px] pl-[12px] pr-[35px] flex items-center gap-[24px] border border-white/10">
+                          <div className="w-[100px] h-[100px] rounded-full bg-gradient-to-tr from-pink-500 to-purple-500 p-[4px]">
+                             <div className="w-full h-full rounded-full bg-black flex items-center justify-center overflow-hidden">
+                               <img src="https://ui-avatars.com/api/?name=VLAEG&background=random" alt="Avatar" className="w-full h-full object-cover" />
+                             </div>
+                          </div>
+                          <div className="flex flex-col">
+                            <span className="text-[34px] font-bold text-white leading-tight">Diretor VLAEG</span>
+                            <div className="flex items-center gap-[12px] mt-[4px]">
+                               <span className="w-[18px] h-[18px] rounded-full bg-emerald-500 animate-pulse"></span>
+                               <span className="text-[30px] text-white/80 leading-tight">Live</span>
+                            </div>
+                          </div>
+                          <div className="ml-[16px] bg-pink-500 hover:bg-pink-600 text-white text-[30px] font-bold px-[30px] py-[10px] rounded-full cursor-pointer pointer-events-auto">
+                            Seguir
+                          </div>
+                        </div>
+                        
+                        {/* Top Right Icons */}
+                        <div className="flex items-center gap-[24px]">
+                          <div className="bg-black/40 backdrop-blur-md rounded-full px-[30px] py-[15px] flex items-center justify-center text-[38px] text-white border border-white/10 font-mono">
+                             👁 12.4K
+                          </div>
+                          <div className="w-[100px] h-[100px] rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-[38px] text-white border border-white/10">✕</div>
+                        </div>
+                      </div>
+                      {/* Exploring banner */}
+                      <div className="bg-orange-500/80 backdrop-blur-sm rounded-[12px] px-[24px] py-[8px] text-[30px] text-white font-bold w-max ml-[16px] flex items-center gap-[12px]">
+                         ⭐ Ouro e Diamantes
+                      </div>
+                    </div>
+                 </div>
+
+                 {/* Bottom UI */}
+                 <div className="flex items-end justify-between w-full mb-[20px]">
+                    {/* Left: Chat */}
+                    <div className="flex flex-col gap-[20px] w-[70%]">
+                      {/* Chat Messages */}
+                      <div className="flex flex-col gap-[12px] max-h-[460px] overflow-hidden" style={{ maskImage: 'linear-gradient(to top, black 50%, transparent 100%)', WebkitMaskImage: 'linear-gradient(to top, black 50%, transparent 100%)' }}>
+                        <div className="text-[38px] leading-tight"><span className="text-pink-300 font-bold mr-[12px]">MariaSilva:</span><span className="text-white drop-shadow-md">Nossa que vídeo incrível! 🔥</span></div>
+                        <div className="text-[38px] leading-tight"><span className="text-cyan-300 font-bold mr-[12px]">Joao_gamer:</span><span className="text-white drop-shadow-md">Faz mais desses pfv</span></div>
+                        <div className="text-[38px] leading-tight"><span className="text-emerald-300 font-bold mr-[12px]">AnaBeatriz:</span><span className="text-white drop-shadow-md">Como vc fez esse efeito??</span></div>
+                        <div className="text-[38px] leading-tight"><span className="text-purple-300 font-bold mr-[12px]">Carlos123:</span><span className="text-white drop-shadow-md">Muito top a edição 👏</span></div>
+                      </div>
+                      {/* Add Comment Input */}
+                      <div className="mt-[12px] flex items-center gap-[24px] w-full pointer-events-auto">
+                        <div className="flex-1 bg-black/40 border border-white/20 backdrop-blur-md rounded-full px-[35px] py-[20px] flex items-center gap-[24px]">
+                           <span className="text-white/50 text-[38px]">Adicione um comentário...</span>
+                        </div>
+                        <div className="w-[100px] h-[100px] rounded-full bg-gradient-to-br from-pink-500 to-orange-500 flex items-center justify-center flex-shrink-0 text-[38px] shadow-lg">
+                          🎁
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Right Side Icons */}
+                    <div className="flex flex-col gap-[45px] items-center pb-[100px]">
+                      {/* Profile & Follow */}
+                      <div className="relative mb-[30px] pointer-events-auto">
+                        <div className="w-[150px] h-[150px] rounded-full border-[6px] border-white overflow-hidden bg-zinc-800 shadow-lg">
+                          <img src="https://ui-avatars.com/api/?name=VLAEG&background=random" alt="Avatar" className="w-full h-full object-cover" />
+                        </div>
+                        <div className="absolute -bottom-[20px] left-1/2 -translate-x-1/2 w-[60px] h-[60px] bg-pink-500 rounded-full flex items-center justify-center border-[4px] border-white">
+                          <span className="text-white text-[45px] leading-none font-bold">+</span>
+                        </div>
+                      </div>
+                      
+                      <div className="flex flex-col items-center gap-[8px] group/icon cursor-pointer pointer-events-auto">
+                        <svg className="w-[120px] h-[120px] text-white drop-shadow-lg group-hover/icon:text-pink-500 transition-colors" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                        <span className="text-white text-[34px] font-bold drop-shadow-md">32.4K</span>
+                      </div>
+
+                      <div className="flex flex-col items-center gap-[8px] group/icon cursor-pointer pointer-events-auto">
+                        <svg className="w-[120px] h-[120px] text-white drop-shadow-lg group-hover/icon:text-white/80 transition-colors" fill="currentColor" viewBox="0 0 24 24"><path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18zM18 14H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/></svg>
+                        <span className="text-white text-[34px] font-bold drop-shadow-md">1.2K</span>
+                      </div>
+
+                      <div className="flex flex-col items-center gap-[8px] group/icon cursor-pointer pointer-events-auto">
+                        <svg className="w-[120px] h-[120px] text-white drop-shadow-lg group-hover/icon:text-yellow-400 transition-colors" fill="currentColor" viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
+                        <span className="text-white text-[34px] font-bold drop-shadow-md">842</span>
+                      </div>
+
+                      <div className="flex flex-col items-center gap-[8px] group/icon cursor-pointer pointer-events-auto">
+                        <div className="w-[120px] h-[120px] rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center border-[4px] border-white/20 hover:bg-black/60 transition-colors">
+                          <svg className="w-[75px] h-[75px] text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
+                        </div>
+                        <span className="text-white text-[34px] font-bold drop-shadow-md">Share</span>
+                      </div>
+                    </div>
+                 </div>
               </div>
-            )}
+
+              {/* Video Player (Overlay em Ação) - Fica ACIMA do background z-0, e ABAIXO dos elementos z-20 do fake UI */}
+              {playingVideo ? (
+                <video 
+                  key={playingVideo}
+                  src={playingVideo} 
+                  autoPlay 
+                  loop 
+                  className="absolute inset-0 w-full h-full object-cover z-[15] pointer-events-none"
+                  style={{ mixBlendMode: 'normal' }} // webm tem alpha nativo
+                />
+              ) : (
+                <div className="absolute inset-0 z-[15] flex items-center justify-center pointer-events-none">
+                  <span className="text-white/40 text-[40px] font-bold tracking-widest text-center px-[60px] bg-black/40 py-[30px] rounded-[16px] border-[4px] border-white/10 backdrop-blur-sm">
+                    REALIZE O RENDER PARA VER AQUI
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
         </section>
 
       </main>
+
+      {/* Lightbox Modal */}
+      {expandedImage && (
+        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/90 backdrop-blur-md p-4">
+          <div className="relative max-w-4xl max-h-[80vh] flex items-center justify-center">
+            <img src={expandedImage.url} alt="Expanded Preview" className="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl border border-white/10" />
+            
+            <button 
+              onClick={() => setExpandedImage(null)}
+              className="absolute -top-4 -right-4 w-8 h-8 bg-black border border-white/20 rounded-full flex items-center justify-center text-white hover:bg-neutral-800 hover:scale-110 transition-all z-10"
+            >
+              ✕
+            </button>
+          </div>
+          
+          <div className="mt-6 flex gap-4">
+            <button 
+              onClick={() => setExpandedImage(null)}
+              className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-8 rounded-xl shadow-[0_0_20px_rgba(5,150,105,0.4)] transition-all flex items-center gap-2"
+            >
+              ✓ Manter Ativo Modificado
+            </button>
+            <button 
+              onClick={() => {
+                updateItem(expandedImage.index, 'customImageUrl', '');
+                setExpandedImage(null);
+              }}
+              className="bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 text-red-400 font-bold py-3 px-8 rounded-xl transition-all"
+            >
+              ✗ Descartar (Tentar outro)
+            </button>
+          </div>
+          <p className="text-neutral-500 text-xs mt-4">Nota: Esta imagem foi modificada pelo módulo Anti-Copyright (Flop, Crop, Color Grade) da VLAEG.</p>
+        </div>
+      )}
 
       {/* Global Styles for Custom Scrollbar */}
       <style dangerouslySetInnerHTML={{__html: `

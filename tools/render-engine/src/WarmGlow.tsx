@@ -17,9 +17,7 @@ export const WarmGlow: React.FC = () => {
     <AbsoluteFill
       style={{
         opacity,
-        backdropFilter: 'brightness(1.1) sepia(0.5) saturate(1.5) blur(5px)',
-        WebkitBackdropFilter: 'brightness(1.1) sepia(0.5) saturate(1.5) blur(5px)',
-        backgroundColor: 'rgba(255, 140, 0, 0.1)',
+        background: 'radial-gradient(circle, rgba(255, 140, 0, 0.3) 0%, rgba(255, 140, 0, 0) 70%)',
         pointerEvents: 'none',
         zIndex: 5,
       }}

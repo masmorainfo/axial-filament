@@ -40,14 +40,14 @@ const TextChunk: React.FC<{ text: string, emotion: string, duration: number }> =
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'center',
-          padding: '40px 60px',
-          borderRadius: '32px',
-          // Liquid Glass effect
-          background: `linear-gradient(135deg, ${glowColor.replace('0.6', '0.2')}, rgba(255,255,255,0.02))`,
+          padding: '20px 50px',
+          borderRadius: '999px',
+          // Liquid Glass "Dark Pill" effect - optimized for OBS Studio
+          background: `rgba(20, 20, 20, 0.5)`,
           backdropFilter: 'blur(30px) saturate(200%)',
           WebkitBackdropFilter: 'blur(30px) saturate(200%)',
-          border: `1px solid ${glowColor.replace('0.6', '0.4')}`,
-          boxShadow: `0 20px 50px rgba(0,0,0,0.3), inset 0 2px 20px rgba(255,255,255,0.1), 0 0 40px ${glowColor.replace('0.6', '0.3')}`,
+          border: `1.5px solid ${glowColor.replace('0.6', '0.6')}`,
+          boxShadow: `0 20px 50px rgba(0,0,0,0.5), inset 0 2px 10px rgba(255,255,255,0.15), 0 0 30px ${glowColor.replace('0.6', '0.4')}`,
         }}
       >
         <div
@@ -62,6 +62,7 @@ const TextChunk: React.FC<{ text: string, emotion: string, duration: number }> =
             textAlign: 'center',
             maxWidth: '800px',
             lineHeight: '1.2',
+            textWrap: 'balance',
           }}
         >
           {text}
@@ -74,10 +75,10 @@ const TextChunk: React.FC<{ text: string, emotion: string, duration: number }> =
 export const CinematicText: React.FC<{ text: string, emotion: string }> = ({ text, emotion }) => {
   const { durationInFrames } = useVideoConfig();
 
-  // Chunking logic (3 to 4 words per chunk)
+  // Chunking logic (2 words per chunk for faster reading)
   const words = text.split(' ');
   const chunks = [];
-  const wordsPerChunk = 4;
+  const wordsPerChunk = 2;
   
   for (let i = 0; i < words.length; i += wordsPerChunk) {
     chunks.push(words.slice(i, i + wordsPerChunk).join(' '));

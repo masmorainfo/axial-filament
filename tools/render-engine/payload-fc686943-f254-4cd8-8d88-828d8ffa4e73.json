@@ -1,0 +1,42 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 24,
+      "text_snippet": "É uma verdadeira obra de vanguarda que captura o zeitgeist contemporâneo, quase como uma pintura de Vincent van Gogh ganhando vida.",
+      "emotion_tag": "explicacao",
+      "retention_score": 72,
+      "dopamine_trigger": 70,
+      "drop_risk": 50,
+      "phonetic_replacements": [
+        {
+          "original": "zeitgeist",
+          "phonetic": "tsaitgaist"
+        },
+        {
+          "original": "Vincent van Gogh",
+          "phonetic": "Vinsent van Gógui"
+        }
+      ],
+      "overlay_priority": "medium",
+      "suggested_overlay_type": "contextual_premium",
+      "density_weight": 5,
+      "imagePrompt": "cinematic, hyper-detailed, dramatic lighting, 8k, oil painting in the style of Vincent van Gogh swirling colorful starry night sky coming to life",
+      "short_title": null,
+      "editorial_justification": null,
+      "intensity": 5,
+      "fontFamily": "Inter",
+      "colorPalette": "#ec4899",
+      "densityWeight": 8,
+      "showAdvanced": false,
+      "selected": true,
+      "renderStatus": "success",
+      "imageSourceMode": "ai",
+      "customImageUrl": "https://api.together.ai/shrt/2lLMjufrgMoB7Z01",
+      "isGeneratingImage": false,
+      "videoUrl": "/exports/1782179841944_01_explicacao_contextual_premium.webm",
+      "isDownloading": false,
+      "downloadProgress": 100,
+      "savedLocally": true
+    }
+  ]
+}

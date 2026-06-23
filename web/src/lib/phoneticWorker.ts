@@ -9,6 +9,19 @@ function normalizePhonetics(text: string): string {
   normalized = normalized.replace(/ph/g, "f");
   normalized = normalized.replace(/y/g, "i");
   
+  // Numeros para texto
+  normalized = normalized.replace(/\b0\b/g, "zero");
+  normalized = normalized.replace(/\b1\b/g, "um");
+  normalized = normalized.replace(/\b2\b/g, "dois");
+  normalized = normalized.replace(/\b3\b/g, "tres");
+  normalized = normalized.replace(/\b4\b/g, "quatro");
+  normalized = normalized.replace(/\b5\b/g, "cinco");
+  normalized = normalized.replace(/\b6\b/g, "seis");
+  normalized = normalized.replace(/\b7\b/g, "sete");
+  normalized = normalized.replace(/\b8\b/g, "oito");
+  normalized = normalized.replace(/\b9\b/g, "nove");
+  normalized = normalized.replace(/\b10\b/g, "dez");
+
   // Consoantes
   normalized = normalized.replace(/z/g, "s");
   normalized = normalized.replace(/ss/g, "s");
@@ -68,7 +81,7 @@ self.onmessage = (e) => {
     }
 
     const normExpected = normalizePhonetics(expectedWord);
-    const maxDistance = expectedWord.length <= 4 ? 1 : Math.floor(expectedWord.length * 0.35);
+    const maxDistance = expectedWord.length <= 4 ? 1 : Math.ceil(expectedWord.length * 0.35);
     
     let bestMatchDistance = Infinity;
 

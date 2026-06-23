@@ -1,0 +1,39 @@
+{
+  "timeline": [
+    {
+      "start_time_estimate": 24,
+      "text_snippet": "É uma verdadeira obra de vanguarda que captura o zeitgeist contemporâneo, quase como uma pintura de Vincent van Gogh ganhando vida.",
+      "emotion_tag": "explicacao",
+      "retention_score": 74,
+      "dopamine_trigger": 70,
+      "drop_risk": 55,
+      "phonetic_replacements": [
+        {
+          "original": "zeitgeist",
+          "phonetic": "tsáit-gaist"
+        },
+        {
+          "original": "Vincent van Gogh",
+          "phonetic": "Vinsent van Góg"
+        }
+      ],
+      "overlay_priority": "high",
+      "suggested_overlay_type": "contextual_premium",
+      "density_weight": 8,
+      "imagePrompt": "Vincent van Gogh",
+      "short_title": null,
+      "editorial_justification": "Associação estética de alto valor cultural que exige representação visual premium para reter o público.",
+      "intensity": 5,
+      "fontFamily": "Inter",
+      "colorPalette": "#ec4899",
+      "densityWeight": 8,
+      "showAdvanced": false,
+      "selected": true,
+      "renderStatus": "rendering",
+      "imageSourceMode": "factual",
+      "customImageUrl": "/assets/factual/vincent_van_gogh_1782158164430.webp",
+      "isGeneratingImage": false,
+      "videoUrl": null
+    }
+  ]
+}
